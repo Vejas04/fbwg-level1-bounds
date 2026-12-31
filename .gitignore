@@ -1,0 +1,6 @@
+__pycache__/
+lower_bound
+lower_bound.exe
+paper/*.aux
+paper/*.log
+paper/*.out

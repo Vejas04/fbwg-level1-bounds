@@ -1,0 +1,244 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,enumitem,array}
+\usepackage[font=small,skip=6pt]{caption}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=4pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newcommand{\R}{\widehat{R}}
+\newcommand{\authorname}{Vejas04}
+\newcommand{\repourl}{https://github.com/Vejas04/fbwg-level1-bounds}
+
+\title{How fast can Fireboy and Watergirl finish Level~1?\\[4pt]
+\large Reachability lower bounds and a tool-assisted upper bound\\ for a two-player physics platformer}
+\author{\authorname\thanks{This work was carried out together with Claude, an AI model made by Anthropic. See the statement at the end.}}
+\date{31 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent How fast can Level~1 of the browser game \emph{Fireboy \& Watergirl: Fairy Tales} be completed with both diamonds collected and both doors open? We treat the level as a discrete-time control system running at 60~Hz and bound the optimal time $T^\ast$ from both sides. For the lower bound we enlarge each character's possible motions until, at every position, only the largest attainable upward speed matters; this one number per grid cell can be propagated over the whole level. It gives $T^\ast\ge 7.07$~s under explicit assumptions, the strongest being a horizontal speed of at most 420~px/s. For the upper bound we give a scripted, frame-by-frame run that completes the level in the actual game in 941 ticks (15.68~s; the game's timer shows 17). The bounds are 8.6~s apart. \textbf{The optimum is therefore not determined, and the run is not claimed to be optimal.} We also test the model against the game, and we report where the two differ.
+\end{abstract}
+
+\section{Introduction}
+Speedrun leaderboards record how fast people have been. They do not say how much faster a level could be done. A search program that finds a quicker run only lowers an \emph{upper} bound on the best possible time. To say anything about the optimum one also needs a \emph{lower} bound that holds for every possible sequence of inputs, including ones nobody has tried. This note attempts both for one small level.
+
+The game is a co-operative puzzle platformer by Oslo Albet, released in 2021 \cite{wiki}. Two characters must collect diamonds of their own colour and stand in their own doors at the same time, while platforms are operated with a lever and with fairies dragged by the mouse. The control model studied here is two independent players, one per character.
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item A discrete-time formulation of the level and of the objective (Section~\ref{sec:model}).
+\item A lower bound from a grid reachability computation in which the velocity dimension collapses to a maximum (Section~\ref{sec:lower}).
+\item A completion of the level in the real game, giving an upper bound (Section~\ref{sec:upper}).
+\item A comparison of model and game, including a test that the recorded paths lie in the computed reachable sets (Section~\ref{sec:valid}).
+\end{itemize}
+This is not a proof of optimality, not a machine-checked proof, and not a leaderboard run.
+
+\paragraph{Related work.} Near-time-optimal motion under dynamic constraints has been computed by searching a discretised state space since the work on kinodynamic planning \cite{donald,lavalle}. The reachable sets used here are a simple, deliberately generous, grid version of the reachability analysis of control theory \cite{mitchell}. Relaxing a problem to obtain a lower bound is the idea behind admissible heuristics \cite{hart}, and the propagation itself is dynamic programming \cite{bellman}. Automated play of platform games is well known \cite{murphy}. Generalised platformers are computationally hard \cite{aloupis}; that concerns families of levels, not one fixed level.
+
+\section{The level and its model}\label{sec:model}
+\subsection{The level}
+Fireboy and Watergirl start side by side at the bottom right. Their doors are at the top: Fireboy's on the right, Watergirl's on the left, each character's diamond a little towards the middle from its door. To get up they pass a gate (opened by a cup), ride a platform moved by a lever, ride a lift, and use one or both of two further platforms near the top. The lift, the gate and the top platforms are switched by dragging fairies into cups. A button and a second gate open a side route that is not needed for the run below.
+
+\subsection{State and input}
+Time runs in ticks of $\Delta=1/60$~s. The state at tick $t$ is
+\[
+s_t=(c^F_t,\;c^W_t,\;q_t,\;\varphi_t,\;\delta_t,\;\gamma_t),
+\]
+where $c^F,c^W$ are the characters (position, velocity, contact and jump flags), $q$ the platforms and gates, $\varphi$ the fairies, $\delta$ the lever, button and cups, and $\gamma$ the diamonds collected. The input is $u_t=(a^F_t,a^W_t,m_t)$ with $a^c_t\in\{-1,0,1\}\times\{0,1\}$ (direction, jump) and $m_t$ the mouse, which the two players share. The game is a system $s_{t+1}=f_\omega(s_t,u_t)$, where $\omega$ is the random wobble of the fairies chosen when the level loads.
+
+\subsection{Character motion}
+The following constants were read from the game's code and running objects. Gravity is 1000~px/s$^2$. While a direction key is held, a ramped horizontal force acts as long as the speed in that direction is below 272~px/s; with no key the force is $-7v_x$ (engine units). A newly pressed jump key sets the upward speed to 528~px/s (less on steep contacts) if a foot contact has normal component $n_y>0.2$, or if there are two contacts. The physics engine is Box2D \cite{box2d}, which updates the velocity and then the position in each tick. Platforms are driven at 64~px/s. The two characters do not collide with each other.
+
+\subsection{Objective}
+Let $\tau_c$ be the first tick at which character $c$, holding its diamond, is in its own door. A door is open only after its character has stood in it for at least 50 ticks (a constant of the game; 51 were observed), and a diamond cannot be reached from inside a door. Hence in any completion the time $D$ at which both doors are open satisfies
+\begin{equation}\label{eq:D}
+D(\omega,u)\;\ge\;\bigl(\max(\tau_F,\tau_W)+50\bigr)\Delta .
+\end{equation}
+Set $T^\ast=\min_{\omega,u}D(\omega,u)$; the minimum exists because $D$ takes values in $\Delta\mathbb N$. The game's own timer shows $\mathrm{round}(D+1.6)$, because the result screen follows a pause of 1.6~s.
+
+\section{Lower bound}\label{sec:lower}
+A \emph{relaxation} is a system that can do everything the game can, and more. If the relaxed system needs at least $L$ seconds, so does the game.
+
+\subsection{Assumptions}
+A surface \emph{supports} a character if it is within 12~px of the foot circle (widened by 14~px sideways); surfaces are the level polygons, the cups, the button and the platforms. This reach is much larger than contact requires, on purpose: in the game, the tick after a jump takes away only about 5~px/s of upward speed instead of 16.7, as if the jump still acted while the character is already some 9~px above the floor. A character \emph{rests against a solid} if its body, moved 1.7~px down, would overlap fixed geometry. For one tick let $v,v'$ be the upward speed before and after it, and $d$ the distance risen (negative for a fall). Let $f=v-1000\Delta$ be the speed that free flight would give, raised to 150~px/s if that is larger and the character rests against a solid.
+\begin{enumerate}[label=\textbf{A\arabic*}.,leftmargin=2.8em]
+\item Horizontal speed satisfies $|v_x|\le V$.
+\item In every tick $d\le 517\,\Delta$, $v'\le 517$ (a jump gives $528-16.7=511$) and the falling speed is at most 1283~px/s. Unless the character ends the tick supported, $v'\Delta\le d$: it keeps no more upward speed than it used.
+\item In a tick that starts unsupported, $d\le f\Delta$, except when a fall is stopped as in A5: nothing but a support or a solid it rests against gives free lift.
+\item Against fixed geometry the body overlaps by at most 1.0~px at the end of each tick, and at least one of the two routes ``first up or down, then sideways'' and ``first sideways, then up or down'' between consecutive positions respects this.
+\item A jump requires support. A fall ($f<0$) can be stopped part-way, so that $d>f\Delta$, only by a support: the character then ends the tick supported and not above where it started.
+\item Platforms and the start gate are never further from their rest position than 64~px/s times the time since tick 4 (lift, lever platform), 6 (gate) or 7 (top platforms). In addition, the travel of the lift and of the character's own top platform, while ridden, stays within one level of $4.27\lambda_t$~px, where $\lambda_t$ is an integer that starts at 0 and changes by at most 1 every 4 ticks.
+\end{enumerate}
+Fairies, lever, button and cups are \emph{not modelled}: every device may be switched at whatever moment helps most.
+
+\subsection{The relaxed system}
+Each character is treated alone. A \emph{cell} $c=(i,r)$ is the point $x=ih_x$, $y=y_0-rh_y$ with $h_x=V\Delta/5$ and $h_y=1000\Delta^2=5/18$~px. Speeds are counted upwards in units of $\mu=1000\Delta=16.67$~px/s, so that one tick of gravity changes the speed by exactly one unit and a speed of $w$ units moves the character by $w$ rows per tick. The state also holds a platform level $\lambda$ and a flag $\gamma\in\{0,1\}$ for ``diamond collected''.
+
+Instead of the set of all reachable velocities we store one number, $\R_t(c,\lambda,\gamma)\in\{\bot,-77,\dots,32\}$: the \emph{largest} upward speed with which the relaxed system can be at $(c,\lambda,\gamma)$ at tick $t$, or $\bot$ if it cannot be there. This loses nothing that matters, because the relaxed system may always choose to be slower. One step applies, to every reachable state with stored speed $w$:
+\begin{enumerate}
+\item \textbf{Support.} If $c$ is supported, set $w\leftarrow 32$ (533~px/s). Otherwise, if it rests against a solid, set $w\leftarrow\max(w,10)$.
+\item \textbf{Vertical move.} For every integer $w'\le\max(w-1,-77)$, the state may move to row $r+w'$ or $r+w'-1$ with speed $w'$ (rows are counted upwards). If even the fastest of these would cross a floor, the state ends on the floor with speed 0, or slightly below it, which is inside the floor and discarded.
+\item \textbf{Cut-short fall.} If $w-1<0$, the state may also stop, with speed 0, on any supported row between $r$ and its free-flight row $r+w-1$.
+\item \textbf{Sideways move.} The column changes by at most 5, taken both before and after the vertical move. Intermediate and final cells must be free, meaning the body shrunk by 1.0~px does not overlap fixed geometry.
+\item \textbf{Platform level.} Every 4 ticks $\lambda$ may change by one. Below the line ``feet at height 455'' $\lambda$ stands for the lift, above it for the character's own top platform; in a band around the line all values are merged.
+\item \textbf{Diamond.} $\gamma$ becomes 1 when the body reaches the diamond.
+\end{enumerate}
+$\R_{t+1}(c',\lambda',\gamma')$ is the largest speed with which any of these moves arrives at $(c',\lambda',\gamma')$. All platforms other than the tracked one give support anywhere they could already be, and none of them blocks movement.
+
+\subsection{Correctness and bound}
+\begin{lemma}[Covering]\label{lem:cover}
+Assume \textup{A1--A6}. Take any play, and let $c_t$ be the cell nearest to the character's position, $v_t$ its upward speed and $\lambda_t,\gamma_t$ its level and flag. Then for every $t$: $\R_t(c_t,\lambda_t,\gamma_t)\ne\bot$, and either $\R_t(c_t,\lambda_t,\gamma_t)\ge v_t/\mu$ or $c_t$ is supported.
+\end{lemma}
+\begin{proof}
+By induction on $t$. The statement holds at the start. Let it hold at $t$ with $c_t=(i,r)$, let $w$ be the speed after the support step, and measure $d$ and speeds in rows and units, so that $\mu\Delta$ is one row.
+
+\emph{Column.} By A1 the horizontal displacement is at most $V\Delta=5h_x$, so the nearest column changes by at most 5. By A4 one of the two orders of the moves passes only through free cells.
+
+\emph{Rows.} The nearest row changes by $\lfloor d\rfloor$ or $\lceil d\rceil$. Put $k=\lceil d\rceil$. The vertical move offers both rows with speed $k$, provided $k\le w-1$; it also offers every lower row. There are three cases.
+
+(i) \emph{The tick starts supported.} Then $w=32$, and $k\le 31$ by A2.
+
+(ii) \emph{It starts unsupported and no fall is cut short.} The stored speed is an integer $\ge v_t/\mu$, so $w\ge\lceil v_t/\mu\rceil$, and in the resting case $w\ge 10$. By A3, $d\le f$, hence $k\le\lceil f\rceil\le w-1$.
+
+In (i) and (ii), if $c_{t+1}$ is not supported then $v_{t+1}/\mu\le d\le k$ by A2, so position and speed are covered; if it is supported, only the position is needed. A character standing on a floor that the shrunken body would sink into is covered by the same rows or by the cut-short step.
+
+(iii) \emph{It starts unsupported and a fall is cut short.} By A5 it ends supported, between its start row and the row of its free flight, so only the position is needed. Rows between $r$ and $r+w-1$ are offered by the cut-short step, rows further down by the vertical move.
+
+\emph{Platforms and diamond.} A6 gives the allowed levels, support tests after a move accept the neighbouring levels, and the diamond test is more generous than the game's.
+\end{proof}
+The lemma is a pen-and-paper argument about the solver as described. It is not a formal verification of the program or of Box2D, and it idealises rounding at polygon edges. Section~\ref{sec:valid} reports how well it holds on a real play.
+
+\begin{theorem}[Lower bound]\label{thm:lower}
+Let $\hat\tau_c$ be the first $t$ at which $\R_t$ contains a state with $\gamma=1$ in the door region of character $c$. Under \textup{A1--A6},
+\[
+T^\ast\;\ge\;\bigl(\max(\hat\tau_F,\hat\tau_W)+50\bigr)\Delta .
+\]
+\end{theorem}
+\begin{proof}
+If $\tau_c<\hat\tau_c$ for some play, then at tick $\tau_c$ the character is in its door with its diamond. By Lemma~\ref{lem:cover} the relaxed system reaches a state in the (slightly enlarged) door region with $\gamma=1$ at that tick, contradicting the minimality of $\hat\tau_c$. So $\tau_c\ge\hat\tau_c$, and \eqref{eq:D} gives the claim.
+\end{proof}
+
+\subsection{Computed values}
+\begin{table}[h]\centering
+\caption{Earliest times in the relaxed system, for different speed limits $V$.}\label{tab:lower}
+\begin{tabular}{rcccl}
+\toprule
+$V$ (px/s) & $\hat\tau_F\Delta$ & $\hat\tau_W\Delta$ & $T^\ast\ge$ & Status of assumption A1\\
+\midrule
+528 & 4.58 s & 5.23 s & 6.07 s & most cautious value computed\\
+\textbf{420} & \textbf{5.30 s} & \textbf{6.23 s} & \textbf{7.07 s} & above every speed observed (max.\ 392)\\
+330 & 6.27 s & 7.58 s & 8.42 s & \emph{violated:} speeds of 369--392 occur\\
+280 & 7.10 s & 8.72 s & 9.55 s & \emph{violated}\\
+\bottomrule
+\end{tabular}
+\end{table}
+The bound claimed here is the second row. The last two rows are \emph{not} bounds on all play and only show how sensitive the result is. $V$ is an assumption in every row: it has not been proven that no play exceeds 420~px/s. The computation for $V=420$ takes about a minute on one processor core and under 1~GB of memory.
+
+\section{Upper bound: a run in the game}\label{sec:upper}
+\subsection{Method}
+The run was made in a browser version of the game (\texttt{html5.gamedistribution.com}, Level~1). A script advanced the game one frame of $1/60$~s at a time, sent keyboard events for the two characters and mouse events for the fairies, and fixed the random seed, which fixes $\omega$. The route was found beforehand by a heuristic search in a copy of the character physics together with a feedback controller. The final key sequence was recorded and replayed from the level start without feedback; the fairies are moved by a small deterministic controller.
+
+\begin{proposition}[Upper bound]\label{prop:upper}
+With that seed and input, Fireboy takes his diamond at tick 657 and Watergirl hers at tick 824, they are in their doors at ticks 724 (12.07~s) and 890 (14.83~s), and both doors are open at tick 941. The game then shows its result screen with all three items ticked and a time of 17. Hence $T^\ast\le 941\Delta=15.68$~s.
+\end{proposition}
+Replays gave the same ticks at different stepping speeds, with and without drawing the picture. A video of one replay accompanies this note.
+
+\paragraph{How to read this.}
+\begin{itemize}
+\item This is a \textbf{tool-assisted} run: every input is timed to the frame. It is not a human record and it has not been submitted to any leaderboard.
+\item One fairy is dragged while the game still marks it as locked. The game's drag handler does not refuse this. It may well count as exploiting a bug.
+\item The time of 17 is the game's own reading with its clock driven by the frame steps. It is not a stopwatch measurement.
+\item The random seed is chosen, not drawn by the game. The definition of $T^\ast$ minimises over $\omega$, so this is admissible.
+\end{itemize}
+
+\begin{table}[h]\centering
+\caption{Events of the run. 60 ticks are one second.}\label{tab:sched}
+\begin{tabular}{lll}
+\toprule
+Event & Tick (time) & Device released\\
+\midrule
+Start gate moves & 40 (0.67 s) & stays on\\
+Lever platform moves & 177 (2.95 s) & stays on\\
+Lift moves & 355 (5.92 s) & tick 472\\
+Right top platform moves & 518 (8.63 s) & tick 629\\
+Left top platform moves & 729 (12.15 s) & after tick 900\\
+Diamonds: Fireboy, Watergirl & 657, 824 & \\
+Doors reached: Fireboy, Watergirl & 724, 890 & \\
+Both doors open, level complete & 941 (15.68 s) & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both characters take the same way up: under the start gate, up by the lever platform, across the second floor, onto the lift and along the top floor. Both then board the right top platform. While it sinks, Watergirl jumps across to the left one, which saves her a second trip from the top floor.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{route.pdf}
+\caption{Paths of both characters as recorded in the game. Grey: fixed geometry. Outlines: platforms at rest (solid) and fully moved (dashed). Times are measured from the start.}
+\end{figure}
+
+\section{The model against the game}\label{sec:valid}
+The positions, vertical speeds and diamond states of both characters were recorded in the game at every tick of the run and compared with the computed sets at $V=420$.
+
+\paragraph{Path test.} All 940 recorded ticks of each character were checked against Lemma~\ref{lem:cover} itself: is the cell nearest to the recorded position (allowing one row for rounding in the trace) reached with the right diamond flag and, for some platform level, either supported or stored with at least the recorded upward speed (less half a unit)? The answer is yes at every tick, for both Fireboy and Watergirl. This tests the lemma on one real play of each character; it does not prove it.
+
+\paragraph{Assumptions.} Table~\ref{tab:assume} compares what was assumed with what the run showed. One run can refute an assumption; it cannot establish it.
+\begin{table}[h]\centering
+\caption{Assumptions and observations in the run of Section~\ref{sec:upper}.}\label{tab:assume}
+\small
+\begin{tabular}{p{0.36\textwidth}p{0.20\textwidth}p{0.34\textwidth}}
+\toprule
+Quantity & Assumed & Observed\\
+\midrule
+A1: horizontal speed & $\le 420$ px/s & peak 365 px/s\\
+A2: upward / falling speed & $\le 517$ / $1283$ px/s & 511 / 525 px/s\\
+A5: distance of support when a jump acts & $\le 12$ px & extra lift up to about 9 px above the floor\\
+A6: platforms start moving & not before tick 4--7 & first at tick 40\\
+A6: ridden platform & within one level & holds at every tick\\
+Door rise time & at least 50 ticks & 51 ticks\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A first version of the model allowed jumps only within 1.5~px of a surface. The exact path test then failed at three ticks for Watergirl, which exposed the effect after a jump described under A1--A6. Widening the reach lowered the bound from 7.18 to 7.07~s. A6 has its present form because the simpler statement ``platforms move at most 64~px/s'' is \emph{false}: they overshoot for a few ticks, reaching 185~px/s (lever platform) and 116~px/s (left top platform) in this run. A2's last clause and A3--A5 were not measured separately; the path test checks their combined consequence.
+
+A run that is slower than the lower bound does not by itself confirm the bound. The path test is the sharper check, and it covers one play, not all plays.
+
+\section{What is and is not established}
+The optimal time lies in $[7.07,\;15.68]$~s: the upper end is a run in the game, the lower end holds under A1--A6. The gap of 8.6~s is not closed.
+\begin{itemize}
+\item \textbf{The relaxation is very generous.} It reaches any horizontal speed up to $V$ instantly, ignores momentum, the travel time of the fairies and the fact that the two players share one mouse, and ignores the order in which lever and platforms can be used.
+\item \textbf{The run is not optimised to the limit.} The search was heuristic, and late changes to the route still found savings, so faster runs are quite possible.
+\end{itemize}
+Narrowing the gap from below needs a relaxation with momentum and with the fairies' travel; from above, a better search. A proof of optimality needs both to meet, which may require an exhaustive search of the game's continuous state space with a sound way of merging states.
+
+\paragraph{Public records, for orientation.} On 31 December 2026 speedrun.com listed for Level~1 (PC version, which may differ from the browser version): two-player Any\% 16~s \cite{rec1}, one-player 100\% 26~s \cite{rec2}, two-player 100\% 27~s \cite{rec3}. The run here is \emph{not comparable} with them: it is scripted, uses the locked fairy, and was made in another version.
+
+\section*{Code and data}
+The solver, the level geometry, the recorded paths and inputs, the in-page script functions and the video are at \url{\repourl}. The solver and the path test can be rerun from a C++17 compiler alone. The script functions that drove the game depend on objects inside the game page, so they document the method but do not run on their own, and the search that first found the route is not included. No code or art assets of the game are distributed; the video is a recording of play, and the collision polygons are coordinates read from the running level. This project is not affiliated with or endorsed by the game's developer or publisher.
+
+\section*{Statement on AI assistance}
+\authorname{} set the question and the objective, chose the control model, directed the work and decided to publish it. Claude, an AI model made by Anthropic, wrote the solver and the scripts, ran the experiments, derived the bounds and drafted the text. The argument and the code have not been independently peer reviewed. Claude is not listed as an author, since an AI system cannot take responsibility for a publication.
+
+\begin{thebibliography}{99}\small
+\bibitem{aloupis} G. Aloupis, E. D. Demaine, A. Guo, G. Viglietta. Classic Nintendo games are (computationally) hard. \emph{Theoretical Computer Science} 586:135--160, 2015.
+\bibitem{bellman} R. Bellman. \emph{Dynamic Programming}. Princeton University Press, 1957.
+\bibitem{box2d} E. Catto. Box2D, a 2D physics engine for games. \url{https://box2d.org}
+\bibitem{donald} B. Donald, P. Xavier, J. Canny, J. Reif. Kinodynamic motion planning. \emph{Journal of the ACM} 40(5):1048--1066, 1993.
+\bibitem{hart} P. E. Hart, N. J. Nilsson, B. Raphael. A formal basis for the heuristic determination of minimum cost paths. \emph{IEEE Transactions on Systems Science and Cybernetics} 4(2):100--107, 1968.
+\bibitem{lavalle} S. M. LaValle. \emph{Planning Algorithms}. Cambridge University Press, 2006.
+\bibitem{mitchell} I. M. Mitchell, A. M. Bayen, C. J. Tomlin. A time-dependent Hamilton--Jacobi formulation of reachable sets for continuous dynamic games. \emph{IEEE Transactions on Automatic Control} 50(7):947--957, 2005.
+\bibitem{murphy} T. Murphy VII. The first level of Super Mario Bros.\ is easy with lexicographic orderings and time travel. \emph{SIGBOVIK}, 2013.
+\bibitem{wiki} Fireboy and Watergirl. Wikipedia. \url{https://en.wikipedia.org/wiki/Fireboy_and_Watergirl}
+\bibitem{rec1} speedrun.com, run \url{https://www.speedrun.com/faw6/runs/zxng2oqm}
+\bibitem{rec2} speedrun.com, run \url{https://www.speedrun.com/faw6/runs/menlnd9m}
+\bibitem{rec3} speedrun.com, run \url{https://www.speedrun.com/faw6/runs/m7w8g1wz}
+\end{thebibliography}
+\end{document}

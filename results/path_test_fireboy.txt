@@ -1,0 +1,3 @@
+check trace_fireboy.txt: 0 of 940 ticks outside (first -1), largest gap 1.4 px
+exact test: 0 ticks not covered
+fb track=red v=420  diamond 4.93  door 5.30 s

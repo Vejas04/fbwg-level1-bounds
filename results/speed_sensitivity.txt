@@ -1,0 +1,6 @@
+fb track=red v=528  diamond 4.28  door 4.58 s
+wg track=blue v=528  diamond 4.85  door 5.23 s
+fb track=red v=330  diamond 5.82  door 6.27 s
+wg track=blue v=330  diamond 6.98  door 7.58 s
+fb track=red v=280  diamond 6.57  door 7.10 s
+wg track=blue v=280  diamond 8.02  door 8.72 s
