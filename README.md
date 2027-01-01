@@ -3,28 +3,28 @@
 Lower bounds and tool-assisted runs for Level 1 of *Fireboy & Watergirl: Fairy Tales*
 (all diamonds, both exits, two players).
 
-**[Watch the best run (MP4, 12.78 s)](media/fbwg_level1_767_tool_assisted.mp4)** ·
+**[Watch the best run (MP4, 12.47 s)](media/fbwg_level1_748_tool_assisted.mp4)** ·
 **[Read the newest paper: Certificates and critical chains](paper/certificates.pdf)**
 
 ## Result
 
 | Bound on the best possible time | Value | What backs it |
 |---|---|---|
-| Upper | **12.78 s** (767 ticks) | a scripted, frame-by-frame run in the real game |
-| Lower | **9.08 s** (545 ticks) | grid reachability computation, horizontal speed at most 300 px/s |
+| Upper | **12.47 s** (748 ticks) | a scripted, frame-by-frame run in the real game |
+| Lower | **9.27 s** (556 ticks) | grid reachability computation, horizontal speed at most 300 px/s, start gate opened no earlier than the fairy travel lemma allows (tick 17) |
+| Lower | 9.08 s (545 ticks) | the same without the fairy lemma |
 | Lower | **7.08 s** (425 ticks) | the same, horizontal speed at most 420 px/s |
 | Lower, conditional | 10.72 s (643 ticks) | speed at most 300 px/s, and gate and platforms move no earlier than in the best run |
 
-**The optimum is not determined and the run is not proven optimal.** A faster run may well exist: in the
-best run Watergirl has time to spare before her last jump, so a quicker Fireboy could still lower the
-finishing time. The lower bounds also rest on assumptions about the game engine that were tested on
+**The optimum is not determined and the run is not proven optimal.** A faster run may well exist: only
+the last third of the best run has been searched broadly. The lower bounds also rest on assumptions about the game engine that were tested on
 recorded runs, not proven.
 
 This is a **tool-assisted** run. It also drags a fairy that the game marks as locked, which may count
 as exploiting a bug. It is not a human record. Please do not submit it, or runs made with this code,
 to any leaderboard as human play.
 
-![Paths of both characters in the best run](media/route_767.png)
+![Paths of both characters in the best run](media/route_748.png)
 
 ## Videos
 
@@ -32,15 +32,16 @@ Each clip shows the game's own timer at the top and ends on the game's end scree
 
 | Run | Both doors open | Time on the game's clock |
 |---|---|---|
-| [767 ticks (best)](media/fbwg_level1_767_tool_assisted.mp4) | 12.78 s | 00:14 |
+| [748 ticks (best)](media/fbwg_level1_748_tool_assisted.mp4) | 12.47 s | 00:14 |
+| [767 ticks](media/fbwg_level1_767_tool_assisted.mp4) | 12.78 s | 00:14 |
 | [771 ticks](media/fbwg_level1_771_tool_assisted.mp4) | 12.85 s | 00:14 |
 | [829 ticks](media/fbwg_level1_829_tool_assisted.mp4) | 13.82 s | 00:15 |
 | [842 ticks](media/fbwg_level1_842_tool_assisted.mp4) | 14.03 s | 00:16 |
 | [941 ticks (first run)](media/fbwg_level1_tool_assisted.mp4) | 15.68 s | 00:17 |
 
 All other times in this README are measured until both doors are open. The game's clock shows whole seconds
-(rounded) and runs on for about 1.6 s, until the exit animation ends, so it cannot tell the 767-tick and
-771-tick runs apart. All clips are tool-assisted replays made frame by frame, not human play.
+(rounded) and runs on for about 1.6 s, until the exit animation ends, so it cannot tell the 748-tick,
+767-tick and 771-tick runs apart. All clips are tool-assisted replays made frame by frame, not human play.
 
 ## How the run got shorter
 
@@ -49,7 +50,9 @@ The largest later step, from 13.82 s to 12.85 s, was predicted from the critical
 built: if the purple fairy, unused until then, runs the lift, the white fairy can release the right
 top platform 60 ticks sooner. The chain of the 12.85 s run then named the next link to shorten,
 Fireboy's way to the right platform. Shortening it by four ticks, and speeding Watergirl up to match,
-gave 12.78 s.
+gave 12.78 s. In the 12.47 s run Fireboy jumps onto the right platform straight from its right-hand side
+instead of going round it, so the white fairy can leave 19 ticks earlier, and Watergirl jumps for the left
+platform sooner.
 
 ## The maths in five lines
 
@@ -75,12 +78,15 @@ cd data
 
 The bound for the level is the later door tick plus 50 ticks of door rise: **545 ticks = 9.08 s**.
 
+* Adding `gate.act=17` (no fairy can reach the gate switch sooner, by the fairy travel lemma in the newest
+  paper) gives doors at ticks 418 and 506, so **556 ticks = 9.27 s**.
+
 * `v=420` gives doors at ticks 320 and 375, so 425 ticks = 7.08 s.
-* Adding `gate.act=39 teal.act=178 lift.act=354 red.act=386 blue.act=592` (devices no earlier than in
+* Adding `gate.act=39 teal.act=178 lift.act=354 red.act=386 blue.act=570` (devices no earlier than in
   the best run) gives doors at ticks 506 and 593, so 643 ticks = 10.72 s.
-* Adding `profile=trace_fb_767.txt` (or `trace_wg_767.txt`) prints, for every tick `j` of the recorded
+* Adding `profile=trace_fb_748.txt` (or `trace_wg_748.txt`) prints, for every tick `j` of the recorded
   run, the first tick `e` at which the model covers its state. `e <= j` everywhere (except the final
-  tick) is the soundness test. The outputs are in [`results/profile/`](results/profile/), and
+  tick) is the soundness test. The outputs for the 767-tick run are in [`results/profile/`](results/profile/), and
   `python3 tools/plot_lead.py results/profile paper/lead.pdf` draws them.
 
 The first paper's bound of 7.07 s came from `src/lower_bound.cpp`. One of its assumptions turned out to be
@@ -89,20 +95,20 @@ speed limit; see "Two corrections" in the new paper.
 
 ## Replay the best run
 
-[`tools/replay.js`](tools/replay.js) replays [`results/run_767.json`](results/run_767.json) tick by tick inside
+[`tools/replay.js`](tools/replay.js) replays [`results/run_748.json`](results/run_748.json) tick by tick inside
 the web build of the game. The instructions are at the top of the file. The game itself is not included.
 
 ## Contents
 
 | Path | What it is |
 |---|---|
-| `paper/certificates.pdf` | newest paper: what a proof needs, lower bounds, critical chain, the 767-tick run |
+| `paper/certificates.pdf` | newest paper: what a proof needs, lower bounds, critical chain, the 767-tick run, and an addendum on the 748-tick run |
 | `paper/neighbourhood_theory.pdf` | time windows and critical chains, runs from 886 down to 842 ticks |
 | `paper/fbwg_level1.pdf` | first paper: the reachability bound and the first run (15.68 s) |
 | `src/lower_bound_v2.cpp` | current lower-bound solver (`lower_bound.cpp` is the first version) |
-| `results/run_767.json` | best run: key inputs per tick and mouse events for the fairies (`run_771.json`, `run_829.json`: earlier runs) |
+| `results/run_748.json` | best run: key inputs per tick and mouse events for the fairies (`run_767.json`, `run_771.json`, `run_829.json`: earlier runs) |
 | `results/run_886.json`, `run_849.json`, `run_842.json` | records of older runs in a compact format that `tools/replay.js` does not read |
-| `results/profile/` | when the relaxed game covers each state of the best run |
+| `results/profile/` | when the relaxed game covers each state of the 767-tick run |
 | `data/geom.txt` | fixed collision polygons of the level (one per line: n, then x y pairs) |
 | `data/trace_*.txt` | recorded runs, one line per tick: x, y, vertical speed, diamond collected (`fireboy`, `watergirl`: first run) |
 | `tools/` | replay script, figure scripts, and the in-page functions of the first run (`harness.js`, reference only) |

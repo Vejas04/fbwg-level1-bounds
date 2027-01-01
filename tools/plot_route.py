@@ -2,7 +2,8 @@
 """Draw the recorded paths over the level geometry. Needs matplotlib.
 
     python3 tools/plot_route.py        first run:  writes paper/route.pdf and media/route.png
-    python3 tools/plot_route.py 767    best run:   writes media/route_767.png
+    python3 tools/plot_route.py 748    best run:   writes media/route_748.png
+    python3 tools/plot_route.py 767    earlier run
     python3 tools/plot_route.py 771    earlier run
 """
 import sys
@@ -38,6 +39,18 @@ if SUFFIX == "_771":
     OFF = {("fireboy", 270): (55, 14), ("fireboy", 475): (-170, 48), ("fireboy", 629): (24, 70),
            ("fireboy", 653): (-215, -40), ("fireboy", 698): (-55, 70), ("watergirl", 475): (-190, 48),
            ("watergirl", 623): (34, 60), ("watergirl", 678): (70, -62), ("watergirl", 720): (-48, 112)}
+if SUFFIX == "_748":
+    END = {"fireboy": 631, "watergirl": 697}
+    TRACE = {"fireboy": "fb_748", "watergirl": "wg_748"}
+    LABELS = {
+        "fireboy": [(270, "lever platform"), (475, "on lift"), (552, "on platform"), (568, "diamond"), (631, "door")],
+        "watergirl": [(475, "on lift"), (611, "jump"), (662, "diamond"), (697, "door")],
+    }
+    OFF = {("fireboy", 270): (55, 14), ("fireboy", 475): (-170, 48), ("fireboy", 552): (-190, 50),
+           ("fireboy", 568): (-215, -40), ("fireboy", 631): (-55, 70), ("watergirl", 475): (-190, 48),
+           ("watergirl", 611): (34, 60), ("watergirl", 662): (70, -62), ("watergirl", 697): (-48, 112)}
+
+
 if SUFFIX == "_767":
     END = {"fireboy": 702, "watergirl": 716}
     TRACE = {"fireboy": "fb_767", "watergirl": "wg_767"}
