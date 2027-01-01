@@ -2,7 +2,8 @@
 """Draw the recorded paths over the level geometry. Needs matplotlib.
 
     python3 tools/plot_route.py        first run:  writes paper/route.pdf and media/route.png
-    python3 tools/plot_route.py 771    best run:   writes media/route_771.png
+    python3 tools/plot_route.py 767    best run:   writes media/route_767.png
+    python3 tools/plot_route.py 771    earlier run
 """
 import sys
 from pathlib import Path
@@ -37,6 +38,16 @@ if SUFFIX == "_771":
     OFF = {("fireboy", 270): (55, 14), ("fireboy", 475): (-170, 48), ("fireboy", 629): (24, 70),
            ("fireboy", 653): (-215, -40), ("fireboy", 698): (-55, 70), ("watergirl", 475): (-190, 48),
            ("watergirl", 623): (34, 60), ("watergirl", 678): (70, -62), ("watergirl", 720): (-48, 112)}
+if SUFFIX == "_767":
+    END = {"fireboy": 702, "watergirl": 716}
+    TRACE = {"fireboy": "fb_767", "watergirl": "wg_767"}
+    LABELS = {
+        "fireboy": [(270, "lever platform"), (475, "on lift"), (625, "on platform"), (651, "diamond"), (702, "door")],
+        "watergirl": [(475, "on lift"), (619, "jump"), (674, "diamond"), (716, "door")],
+    }
+    OFF = {("fireboy", 270): (55, 14), ("fireboy", 475): (-170, 48), ("fireboy", 625): (24, 70),
+           ("fireboy", 651): (-215, -40), ("fireboy", 702): (-55, 70), ("watergirl", 475): (-190, 48),
+           ("watergirl", 619): (34, 60), ("watergirl", 674): (70, -62), ("watergirl", 716): (-48, 112)}
 
 
 def load(name):

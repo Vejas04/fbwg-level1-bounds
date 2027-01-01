@@ -22,9 +22,9 @@
 \maketitle
 
 \section*{Summary}
-\textbf{The optimal time is still not known.} The best run takes 771 ticks (12.85~s). No run can finish before 545 ticks (9.08~s) if horizontal speed never exceeds 300~px/s, or before 425 ticks (7.08~s) if it never exceeds 420~px/s. If the gate and the platforms move no earlier than in the best run, no run can finish before 643 ticks (10.72~s). All three bounds rest on assumptions about the game engine that were tested but not proven.
+\textbf{The optimal time is still not known.} The best run takes 767 ticks (12.78~s). No run can finish before 545 ticks (9.08~s) if horizontal speed never exceeds 300~px/s, or before 425 ticks (7.08~s) if it never exceeds 420~px/s. If the gate and the platforms move no earlier than in the best run, no run can finish before 643 ticks (10.72~s). All three bounds rest on assumptions about the game engine that were tested but not proven.
 
-The first note~\cite{first} bounded the time by computing everything a simplified character can reach. This note asks what a \emph{proof} of optimality has to look like and how to get there without searching through runs. It gives rules for assembling proofs from small lemmas; a \emph{gap profile} that shows where a run and its bound drift apart; a way to handle the timing of platforms without searching over timings; and a \emph{critical chain} that accounts for a run's length and says what a tick saved in each of its links is worth. The chain of an earlier run of 829 ticks pointed to a change of strategy, and the run built on it takes 771. The work also led to two corrections of the first note: one needless looseness in the solver, and one assumption that a recorded run breaks.
+The first note~\cite{first} bounded the time by computing everything a simplified character can reach. This note asks what a \emph{proof} of optimality has to look like and how to get there without searching through runs. It gives rules for assembling proofs from small lemmas; a \emph{gap profile} that shows where a run and its bound drift apart; a way to handle the timing of platforms without searching over timings; and a \emph{critical chain} that accounts for a run's length and says what a tick saved in each of its links is worth. The chain of an earlier run of 829 ticks pointed to a change of strategy that brought the run down to 771, and the chain of that run showed which two stretches to shorten to reach 767. The work also led to two corrections of the first note: one needless looseness in the solver, and one assumption that a recorded run breaks.
 
 \section{Setting}
 Time runs in ticks of $\frac1{60}$~s. The state $x$ holds everything: both characters, platforms, fairies, the engine's memory and the clock. With the random seed fixed, $x_{t+1}=\Phi(x_t,u_t)$, where $u_t$ is the keys and the mouse during tick $t$. $G$ is the set of finished states, and $\Tstar$ the least number of ticks from the start $x_0$ into $G$. In the game the two characters do not collide with each other or with the fairies: they meet only through the gate and the platforms.
@@ -72,14 +72,14 @@ The sum telescopes to $n+V(x_n)-V(x_0)$, and $V(x_n)=0$.
 
 So the gap between a run and a bound is a sum of non-negative local terms: every tick of it sits \emph{somewhere}. A run is optimal if some certificate has every $\delta_t=0$ along it. Where $\delta_t$ is large, either the run loses time or the certificate is weak, and only there is more work needed.
 
-Our solver computes times \emph{from the start} instead of times to the goal. The matching quantity is the \emph{lead} $g(t)=t-E(x_t)$, where $E(x)$ is the first tick at which the relaxed game holds a state that covers $x$. A negative lead means that an assumption is false; this is how the error in Section~\ref{sec:corr} was found. At the goal the lead is at most the gap. Figure~\ref{fig:lead} shows it for the 771-tick run.
+Our solver computes times \emph{from the start} instead of times to the goal. The matching quantity is the \emph{lead} $g(t)=t-E(x_t)$, where $E(x)$ is the first tick at which the relaxed game holds a state that covers $x$. A negative lead means that an assumption is false; this is how the error in Section~\ref{sec:corr} was found. At the goal the lead is at most the gap. Figure~\ref{fig:lead} shows it for the 767-tick run.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\textwidth]{lead.pdf}
-\caption{Lead of the relaxed game over the 771-tick run (speed limit 300~px/s), up to each character's arrival at its door. A rising stretch is where the model gets ahead of the run. Grey lines: when the run first moves the gate or a platform.}\label{fig:lead}
+\caption{Lead of the relaxed game over the 767-tick run (speed limit 300~px/s), up to each character's arrival at its door. A rising stretch is where the model gets ahead of the run. Grey lines: when the run first moves the gate or a platform.}\label{fig:lead}
 \end{figure}
 
-Four things can be read off. (1)~With the run's timetable the lead drops to one tick at tick 100: the run passes the gate almost as early as the model can. The other deep dips, around ticks 270 and 480 and for Watergirl at 650, also come where the run needs a platform that has only just got into place. (2)~Between the dips the curves are flat for long stretches: walking is not where time is lost or a proof is weak. (3)~The rises at ticks 270--300 and 490--520 follow places where the characters turn round (at the lever platform and above the lift); the relaxed game has no momentum and turns for free. (4)~The other is the end. Watergirl waits for the left top platform, but the model does not: with the run's timetable it reaches the left door at tick 593, before that platform has started to move. Section~\ref{sec:needs} says why.
+Four things can be read off. (1)~With the run's timetable the lead drops to one tick at tick 100: the run passes the gate almost as early as the model can. The other deep dips, around ticks 270 and 480 and for Watergirl between 650 and 670, also come where the run needs a platform that has only just got into place. (2)~Between the dips the curves are flat for long stretches: walking is not where time is lost or a proof is weak. (3)~The rises at ticks 270--300 and 490--520 follow places where the characters turn round (at the lever platform and above the lift); the relaxed game has no momentum and turns for free. (4)~The other is the end. Watergirl waits for the left top platform, but the model does not: with the run's timetable it reaches the left door at tick 593, the very tick at which that platform starts to move. Section~\ref{sec:needs} says why.
 
 \section{The best run as a chain}\label{sec:chain}
 A platform sinks $s=\frac{16}{15}$~px per tick while a fairy holds its switch and rises at the same rate otherwise; its travel is $L=160$~px. So it can be ``charged'' early, but it discharges as fast as it charged.
@@ -101,19 +101,21 @@ In the best run the critical chain is:
 \toprule
 Link & ticks & done at\\
 \midrule
-Fireboy, who rides the lift, reaches the right top platform & & 618\\
-The platform may have been released this long before (second term of Lemma~\ref{lem:charge}) & $-72$ & 546\\
-The white fairy flies to the left switch & 50 & 596\\
-The left platform sinks until Watergirl can use it & 54 & 650\\
-Watergirl goes on to her door & 70 & 720\\
-The door rises & 51 & 771\\
+Fireboy, who rides the lift, reaches the right top platform & & 614\\
+The platform may have been released this long before (second term of Lemma~\ref{lem:charge}) & $-72$ & 542\\
+The white fairy flies to the left switch & 50 & 592\\
+The left platform sinks until Watergirl can use it & 54 & 646\\
+Watergirl goes on to her door & 70 & 716\\
+The door rises & 51 & 767\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-At tick 618 Fireboy needs the platform about 82~px down. These numbers are an account of one run, not a lower bound. Their value is that they name what a faster run has to shorten: a tick saved in Fireboy's approach, in the fairy's flight, in the sinking or in Watergirl's last stretch saves a whole tick, as long as no other chain takes over. Such chains are close. Watergirl reaches the spot from which she jumps for the left platform only about three ticks before she takes that jump, so savings on the platform side beyond that need her to arrive earlier too.
+At tick 614 Fireboy needs the platform about 82~px down. These numbers are an account of one run, not a lower bound. Their value is that they name what a faster run has to shorten: a tick saved in Fireboy's approach, in the fairy's flight, in the sinking or in Watergirl's last stretch saves a whole tick, as long as no other chain takes over. Such chains are close. Watergirl reaches the spot from which she jumps for the left platform at tick 610 and waits there until 618. So up to that jump she now has about eight ticks to spare, and the next saving on the platform side has to come from Fireboy reaching the right platform earlier.
 
-\paragraph{A prediction that came true.} An earlier run of 829 ticks (13.82~s) had the white fairy serve the lift, the right top platform and the left one, in this order. It released the lift at tick 478, reached the right switch at 517, and had to hold it until $\tfrac12(517+617+79)\approx606$, where 617 was the tick at which Fireboy arrived and 79 the ticks of sinking to the depth he needed. Lemma~\ref{lem:charge} showed that if the unused purple fairy moved the lift, the white one could switch the right platform on early and release it about 60 ticks sooner. At first we rejected this, because freeing the purple fairy costs a detour of about 100 ticks. That was wrong: the detour is not on the chain, since nobody is waiting for the white fairy while it makes it. In the new run the white fairy dives onto the button that holds the purple one behind a gate, the purple fairy slips through and holds the lift, and the right platform is released at 546 instead of 606. The run finishes 58 ticks earlier.
+\paragraph{A prediction that came true.} An earlier run of 829 ticks (13.82~s) had the white fairy serve the lift, the right top platform and the left one, in this order. It released the lift at tick 478, reached the right switch at 517, and had to hold it until $\tfrac12(517+617+79)\approx606$, where 617 was the tick at which Fireboy arrived and 79 the ticks of sinking to the depth he needed. Lemma~\ref{lem:charge} showed that if the unused purple fairy moved the lift, the white one could switch the right platform on early and release it about 60 ticks sooner. At first we rejected this, because freeing the purple fairy costs a detour of about 100 ticks. That was wrong: the detour is not on the chain, since nobody is waiting for the white fairy while it makes it. In the run built on this idea the white fairy dives onto the button that holds the purple one behind a gate, the purple fairy slips through and holds the lift, and the right platform is released at 546 instead of 606. The run finishes 58 ticks earlier.
+
+\paragraph{And a second one.} The run of 771 ticks had the chain of the table with every line four ticks later, and Watergirl's own path had about three ticks to spare. A run four ticks shorter therefore needed Fireboy on the right platform at tick 614 instead of 618, and Watergirl faster too. Both changes were then found: a quicker jump off the lift for each character, a pause of four ticks in Fireboy's input before he jumps for the platform, and a few changed key presses on Watergirl's last stretch. The fairies' moves from tick 479 on are made four ticks earlier, the whole tail of the chain moves with them, and the run takes exactly four ticks less. (Fireboy lands a little short of his door and walks the rest, which costs nothing because Watergirl arrives last.) The changes were found by random search over short stretches of input, not over runs as a whole, so nothing says they are the best ones.
 
 \paragraph{The general rule.} Give every event $v$ (a switch pressed or released, a character arriving somewhere) a tick $t_v$, with $t_0=0$ for the start. All the rules used above have the form
 \begin{equation}\label{eq:rule}
@@ -128,7 +130,7 @@ Assume that under every policy the walk reaches the start with probability one. 
 For a policy let $P$ be the matrix of probabilities between the events other than the start, and $c$ its vector of constants. The walk is absorbed, so $(I-P)^{-1}=\sum_nP^n$ exists and has no negative entry. A timetable obeying all rules has $(I-P)\,t\ge c$, hence $t\ge w:=(I-P)^{-1}c$. Now start with any policy and, while its $w$ breaks some rule, switch that event to the broken rule. The new policy has $(I-P')(w'-w)\ge0$ and $\ne0$, so $w'\ge w$ and $w'\ne w$. There are finitely many policies, so this stops, at a $w$ that obeys all rules. Being below every such timetable it is $t^\ast$, and no policy gives more. Finally $t^\ast_f$ is the entry $f$ of $(I-P)^{-1}c$, in which the factor of $c_v$ is the expected number of visits to $v$.
 \end{proof}
 
-This is the critical path method of project planning~\cite{cpm} with one new feature: at a platform that charges, the path forks, and each branch counts one half. The visit counts are the dual solution of the linear program ``make the finish as early as the rules allow'': one unit of flow sent back from the finish, which is the certificate for the timetable. Mathematically it is the value of a Markov decision process~\cite{puterman}; only the fact that charging platforms lead there is special. In the run of 829 ticks the charging rule was the binding one, which is why a tick saved before it was worth half. In the run of 771 ticks the deadline binds and no coin is thrown. On this level the rules used here form no loops; with loops, deadlines need the usual conditions on stochastic shortest paths~\cite{bertsekas}.
+This is the critical path method of project planning~\cite{cpm} with one new feature: at a platform that charges, the path forks, and each branch counts one half. The visit counts are the dual solution of the linear program ``make the finish as early as the rules allow'': one unit of flow sent back from the finish, which is the certificate for the timetable. Mathematically it is the value of a Markov decision process~\cite{puterman}; only the fact that charging platforms lead there is special. In the run of 829 ticks the charging rule was the binding one, which is why a tick saved before it was worth half. In the runs of 771 and 767 ticks the deadline binds and no coin is thrown. On this level the rules used here form no loops; with loops, deadlines need the usual conditions on stochastic shortest paths~\cite{bertsekas}.
 
 \section{Platform timing without searching over timings}
 Searching over \emph{when} each platform moves would be hopeless. It is not necessary. Let $a=(a_1,\dots,a_m)$ be the ticks from which the devices may move, and $F(a)$ the fewest ticks in which the relaxed game can then be finished.
@@ -196,7 +198,7 @@ If a contact removes the part of the velocity $v$ that points into a surface, $v
 With the unit tangent $\tau$, $v'=(v\cdot\tau)\,\tau$. Writing $\alpha,\beta,\varepsilon$ for the angles of $v,\tau,e$: $v'\cdot e=|v|\cos(\alpha-\beta)\cos(\beta-\varepsilon)=\frac{|v|}2\bigl(\cos(\alpha-\varepsilon)+\cos(\alpha+\varepsilon-2\beta)\bigr)$.
 \end{proof}
 
-With $e$ pointing up, a contact can turn sideways or falling speed into at most $\frac12(v_{\rm up}+\sqrt{v_{\rm up}^2+V^2})$ upwards, $V$ being the horizontal speed limit. The solver now grants this wherever the body can touch an exposed top face or its corners. With it, all recorded states before the final tick, 828 of the old run and 770 of the new one, are reached in time by every version of the model. It costs: for the old run's timetable Watergirl's door moves back from 682 to 644 ticks.
+With $e$ pointing up, a contact can turn sideways or falling speed into at most $\frac12(v_{\rm up}+\sqrt{v_{\rm up}^2+V^2})$ upwards, $V$ being the horizontal speed limit. The solver now grants this wherever the body can touch an exposed top face or its corners. With it, all recorded states before the final tick, 828 of the 829-tick run and 766 of the 767-tick run, are reached in time by every version of the model. It costs: for the old run's timetable Watergirl's door moves back from 682 to 644 ticks.
 
 The same lemma with $e$ pointing sideways explains the speed limit. Walking alone never exceeds 300~px/s (the force stops at 272, and one tick adds less than 28). Only a slope or a corner can turn falling speed into more. The recorded runs reach 300 and no more, but that no run can is not proven; hence bounds for both 300 and 420~px/s.
 
@@ -212,7 +214,7 @@ Speed $\le300$, devices free & 407 & 495 & 545 & 9.08\\
 Speed $\le420$, devices free & 320 & 375 & 425 & 7.08\\
 Speed $\le300$, devices as in the best run or later & 506 & 593 & 643 & 10.72\\
 \midrule
-Best run (upper bound) & 698 & 720 & 771 & 12.85\\
+Best run (upper bound) & 702 & 716 & 767 & 12.78\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -225,7 +227,7 @@ Best run (upper bound) & 698 & 720 & 771 & 12.85\\
 Held back & Fireboy's door & Watergirl's door & $\Tstar\ge$\\
 \midrule
 nothing & 407 & 495 & 545\\
-left top platform (tick 596) & 407$^{*}$ & 495 & 545\\
+left top platform (tick 592) & 407$^{*}$ & 495 & 545\\
 gate and lever platform (ticks 39, 178) & 442 & 530 & 580\\
 right top platform (tick 386) & 462 & 495 & 545\\
 lift (tick 354) & 506 & 593 & 643\\
@@ -240,7 +242,7 @@ all of these & 506 & 593 & 643\\
 \item \textbf{Holding times.} For each order in which the fairies can serve the switches, prove how early each character can arrive, derive the holding times with Lemma~\ref{lem:charge}, and feed them into Theorem~\ref{thm:least}. The lift comes first: it alone decides the conditional bound.
 \item \textbf{Momentum and the jump rule.} The relaxed characters turn round instantly, and run at full speed while jumping at full height. The game limits the whole velocity to 528~px/s when a jump starts, so that the longest level jump is about 287~px; the two raised top platforms are 320~px apart. Keeping horizontal speed in the state, with this rule and a tighter reach at platform edges, is the most promising next step. It may take away the model's way across the top, and then Theorem~\ref{thm:shared} and the chain of Section~\ref{sec:chain} start to bite.
 \item \textbf{Speed limit.} A proof that no contact on this level pushes a character beyond 300~px/s, by applying Lemma~\ref{lem:corner} to each slope and corner.
-\item \textbf{A better run, or none.} For the best run's timetable 128 ticks remain between bound and run. Refining the model exactly where the dashed curves of Figure~\ref{fig:lead} rise is the natural next step~\cite{cegar}. On the side of the runs, the chain says where to try: the characters' ride on the lift and what follows it.
+\item \textbf{A better run, or none.} For the best run's timetable 124 ticks remain between bound and run. Refining the model exactly where the dashed curves of Figure~\ref{fig:lead} rise is the natural next step~\cite{cegar}. On the side of the runs, the chain says where to try next: Fireboy's way from the lift to the right platform, since Watergirl now has time to spare before her last jump.
 \end{enumerate}
 
 \paragraph{Honest limits.} The bounds rest on assumptions about the engine (collision tolerance, contact reach, platform speed, what a corner can do on a platform that is rising) that were tested on recorded runs, not proven for all of them; Section~\ref{sec:corr} shows that such tests can fail. The solver is not formally verified. The bounds of the first note for other speed limits were not recomputed with the corner rule. Exact reachability methods for hybrid systems, such as hybrid zonotopes~\cite{bird} or graphs of convex sets~\cite{gcs}, are further possible routes that we have not tried on this game.

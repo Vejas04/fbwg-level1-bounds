@@ -25,8 +25,8 @@
 // Run (from the data directory; about 1.1 GB of memory and a few minutes per run):
 //   ../lower_bound_v2 who=fb v=300 k=5 ero=1.0                 Fireboy, platforms free
 //   ../lower_bound_v2 who=wg v=300 k=5 ero=1.0                 Watergirl, platforms free
-//   ... gate.act=39 teal.act=178 lift.act=354 red.act=386 blue.act=596    platforms as in the best run (771 ticks)
-//   ... profile=trace_fb_771.txt   (or trace_wg_771.txt)
+//   ... gate.act=39 teal.act=178 lift.act=354 red.act=386 blue.act=592    platforms as in the best run (767 ticks)
+//   ... profile=trace_fb_767.txt   (or trace_wg_767.txt)
 //
 // Bound on the level:  T* >= max(door_fb, door_wg) + 50 ticks  (50 ticks: the door rises).
 #include <algorithm>

@@ -3,8 +3,8 @@
 //
 // Use: open the game page, set the browser viewport to 1280x1040 (the mouse coordinates of the fairy
 // drags are converted through the current viewport), paste this file into the developer console, then
-//   const run = await (await fetch(URL_OF_THE_RUN_JSON)).json();   // results/run_771.json, or paste the object
-//   await FBWG.replay(run);          // -> {finished: true, ticks: 771, ...}
+//   const run = await (await fetch(URL_OF_THE_RUN_JSON)).json();   // results/run_767.json, or paste the object
+//   await FBWG.replay(run);          // -> {finished: true, ticks: 767, ...}
 //
 // A run file holds {ticks, actions, ev}: actions[t] = 6*fireboy + watergirl with the codes
 // 0 left, 1 none, 2 right, 3 left+jump, 4 jump, 5 right+jump; ev = [[tick, type, x, y], ...] with

@@ -1,12 +1,12 @@
-# Lead of the relaxed model over the recorded 771-tick run, tick by tick (the figure of
+# Lead of the relaxed model over the recorded 767-tick run, tick by tick (the figure of
 # paper/certificates.tex).  Needs numpy and matplotlib.
 # Usage, from the repository root:  python3 tools/plot_lead.py results/profile paper/lead.pdf
 import sys, numpy as np, matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-DOOR = {'fb': 698, 'wg': 720}            # tick at which each character reaches its door in the run
-MOVES = [(39, 'gate'), (178, 'lever'), (354, 'lift'), (386, 'right top'), (596, 'left top')]
+DOOR = {'fb': 702, 'wg': 716}            # tick at which each character reaches its door in the run
+MOVES = [(39, 'gate'), (178, 'lever'), (354, 'lift'), (386, 'right top'), (592, 'left top')]
 
 
 def load(f, last):
