@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Draw the recorded paths over the level geometry. Needs matplotlib.
 
-    python3 tools/plot_route.py        writes paper/route.pdf and media/route.png
+    python3 tools/plot_route.py        first run:  writes paper/route.pdf and media/route.png
+    python3 tools/plot_route.py 771    best run:   writes media/route_771.png
 """
+import sys
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -14,6 +16,8 @@ END = {"fireboy": 724, "watergirl": 890}          # tick at which each reaches t
 START = {"fireboy": 944, "watergirl": 848}
 C = {"fireboy": "#d9480f", "watergirl": "#2a78d6"}
 INK, MUTED = "#191919", "#666666"
+SUFFIX = "_" + sys.argv[1] if len(sys.argv) > 1 else ""
+TRACE = {"fireboy": "fireboy", "watergirl": "watergirl"}
 LABELS = {
     "fireboy": [(257, "lever platform"), (466, "on lift"), (626, "on platform"), (657, "diamond"), (724, "door")],
     "watergirl": [(626, "on platform"), (800, "jump"), (824, "diamond"), (890, "door")],
@@ -23,8 +27,20 @@ OFF = {("fireboy", 257): (55, 14), ("fireboy", 466): (-105, 48), ("fireboy", 626
        ("watergirl", 800): (34, 40), ("watergirl", 824): (70, -62), ("watergirl", 890): (-48, 112)}
 
 
+if SUFFIX == "_771":
+    END = {"fireboy": 698, "watergirl": 720}
+    TRACE = {"fireboy": "fb_771", "watergirl": "wg_771"}
+    LABELS = {
+        "fireboy": [(270, "lever platform"), (475, "on lift"), (629, "on platform"), (653, "diamond"), (698, "door")],
+        "watergirl": [(475, "on lift"), (623, "jump"), (678, "diamond"), (720, "door")],
+    }
+    OFF = {("fireboy", 270): (55, 14), ("fireboy", 475): (-170, 48), ("fireboy", 629): (24, 70),
+           ("fireboy", 653): (-215, -40), ("fireboy", 698): (-55, 70), ("watergirl", 475): (-190, 48),
+           ("watergirl", 623): (34, 60), ("watergirl", 678): (70, -62), ("watergirl", 720): (-48, 112)}
+
+
 def load(name):
-    with open(ROOT / "data" / f"trace_{name}.txt") as f:
+    with open(ROOT / "data" / f"trace_{TRACE[name]}.txt") as f:
         return [tuple(map(float, line.split()[:2])) for line in f][: END[name]]
 
 
@@ -75,8 +91,9 @@ def main():
                         bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
         ax.set_title(name.capitalize(), fontsize=9, color=INK, loc="left")
     fig.tight_layout(pad=0.3, w_pad=0.8)
-    fig.savefig(ROOT / "paper" / "route.pdf")
-    fig.savefig(ROOT / "media" / "route.png", dpi=200)
+    if not SUFFIX:
+        fig.savefig(ROOT / "paper" / "route.pdf")
+    fig.savefig(ROOT / "media" / f"route{SUFFIX}.png", dpi=200)
 
 
 if __name__ == "__main__":

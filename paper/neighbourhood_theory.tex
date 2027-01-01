@@ -1,0 +1,177 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=23mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,enumitem,array}
+\usepackage[font=small,skip=6pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=4pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem*{plain}{In plain words}
+
+\title{Neighbourhoods, time windows and critical chains\\[4pt]
+\large Shortening runs of Fireboy \& Watergirl, Level~1, with very little search}
+\author{Vejas04\thanks{This work was carried out together with Claude, an AI model made by Anthropic. The author set the question and proposed treating a run as overlapping states; Claude developed the arguments, ran the experiments and drafted the text. Claude is not listed as an author, since an AI system cannot take responsibility for a publication.}}
+\date{31 December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Summary}
+The idea ``treat the game as states with neighbourhoods that overlap, and optimise how they are chained'' can be made precise. A neighbourhood becomes a \emph{time window} described by three numbers, windows chain by simple arithmetic, and only the longest chain of events (the \emph{critical chain}) decides the finishing time. Using this, the best run was shortened from 886 to 842 ticks (14.77~s to 14.03~s), checked in the real game. \textbf{This is not a proof that 842 is optimal}; Section~\ref{sec:opt} says what is still missing. Later work shortened the run further, to 771 ticks (12.85~s), and raised the lower bound; see the companion note \emph{Certificates and critical chains} (\texttt{paper/certificates.pdf}).
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{chain.pdf}
+\caption{The end of the critical chain in the four runs (numbers inside the bars are durations in ticks; the grey bar ends at the tick at which the fairy leaves the red button).}\label{fig:chain}
+\end{figure}
+
+\section{Setting}
+Time runs in ticks of $1/60$~s. The game is deterministic: with a fixed random seed, the state at tick $t+1$ is a function $\Phi$ of the state and the inputs at tick $t$; $\Phi$ does not read a clock. A character's state $x$ includes position, velocity, the jump lock and the engine's contact memory. The positions of all platforms form the \emph{signal} $\sigma(t)$. Three facts about this level are used:
+\begin{enumerate}[label=(\roman*)]
+\item The two characters do not collide with each other.
+\item After the lever has been switched early in the run, the platforms still to be moved are moved by fairies only, not by the characters.
+\item A fairy \emph{can} be pushed off course by a character. This was measured: the fairy's path depends on where the characters stand, and in the recorded run the second top platform started about 2 ticks later than it does when both characters stand still. So the separation below is an approximation in this respect, and every result is checked in the real game.
+\end{enumerate}
+
+\section{The theory}
+\subsection{Split the problem}
+\begin{theorem}[Split]\label{thm:split}
+Fix what the fairies do, and assume \textup{(i)--(ii)} and that the fairies' flight is not disturbed. Let $\tau_c$ be the earliest tick at which character $c$, holding its diamond, can be in its door. No run finishes before $\max(\tau_F,\tau_W)+51$; if each character can also stay in its door from $\tau_c$ on, this is reached.
+\end{theorem}
+\begin{proof}
+A door counts up while its character is in it and down again while it is not, and is open at 51. So it cannot be open before $\tau_c+51$. Conversely, under the assumptions each character can play its own fastest inputs without affecting the other, and then stay.
+\end{proof}
+
+\begin{plain}
+Do not search the pair of characters together. Solve each one against the platform timetable and take the later of the two.
+\end{plain}
+
+\subsection{Rest points: where waiting is free}
+A \emph{rest state} $r$ satisfies $\Phi(r)=r$ under no input. On static ground this holds bit for bit (checked: on the floor from the second tick, on the bump after 119 ticks). Hence a character that can be in $r$ at tick $t$ can be in $r$ at every later tick. Earliest arrival times between rest states therefore satisfy
+\[
+\tau(q)=\min_{m:\,r\to q} A_m\bigl(\tau(r)\bigr),
+\]
+where $A_m(t)$ is the earliest arrival using manoeuvre $m$ when ready at tick $t$. Since $A_m$ never decreases when $t$ grows (one can always wait), Dijkstra's method on the graph of rest states is exact; this is the ``first in, first out'' case of time-dependent shortest paths \cite{orda,kaufman}.
+
+\subsection{Neighbourhoods as time windows}
+Suppose a manoeuvre $m$ between two rest states involves a moving platform: it works exactly when it is started at a tick in $[s,L]$, and then takes $d$ ticks. With waiting allowed,
+\[
+A_m(t)=\begin{cases}\max(t+d,\;e), & t\le L,\\ \infty, & t>L,\end{cases}\qquad e=s+d .
+\]
+We call $(d,e,L)$ the \emph{window} of $m$: its duration, its earliest possible arrival and its latest start.
+
+\begin{theorem}[Windows chain]\label{thm:compose}
+Doing $m_1=(d_1,e_1,L_1)$ and then $m_2=(d_2,e_2,L_2)$ is again a window,
+\[
+(d,e,L)=\bigl(d_1+d_2,\;\; \max(e_1+d_2,\,e_2),\;\; \min(L_1,\,L_2-d_1)\bigr),
+\]
+if $e_1\le L_2$, and is impossible if $e_1>L_2$. Alternative manoeuvres combine by taking the minimum of their arrival times.
+\end{theorem}
+\begin{proof}
+$A_2(A_1(t))$ is finite exactly when $t\le L_1$ and $\max(t+d_1,e_1)\le L_2$, that is, $t\le\min(L_1,L_2-d_1)$ and $e_1\le L_2$. In that case $A_2(A_1(t))=\max(\max(t+d_1,e_1)+d_2,\,e_2)=\max(t+d_1+d_2,\;e_1+d_2,\;e_2)$.
+\end{proof}
+The formula was also checked numerically on 200\,000 random pairs. It is max-plus algebra with deadlines \cite{baccelli}, and the same rule is used to join delivery time windows in vehicle routing \cite{savelsbergh,vidal}.
+
+\begin{plain}
+A whole route of many pieces shrinks to three numbers. Comparing two routes is then a few additions and maxima, not a search. What still has to be found once, by simulation, is the window of each elementary piece.
+\end{plain}
+
+\subsection{Moving a path in time, and stitching}
+\begin{theorem}[Transport]\label{thm:transport}
+Suppose a second timetable is the first one moved earlier by $\Delta$, $\sigma'(t)=\sigma(t+\Delta)$ for $t\ge t_0$, and $x'(t_0)=x(t_0+\Delta)$. Then the inputs $u'(t)=u(t+\Delta)$ give $x'(t)=x(t+\Delta)$ for all $t\ge t_0$.
+\end{theorem}
+\begin{proof}
+By induction: $\Phi$ has no clock, so equal states, signals and inputs give equal next states.
+\end{proof}
+
+So an old path can be reused at another time without any search, \emph{if} the character can reach one of its old states $\Delta$ ticks early. If it only gets close, nothing is guaranteed, because contacts with edges make the motion jump; but one simulation then decides.
+
+A good way to get close is a \emph{funnel}: a feedback rule that pulls many different states into one tiny neighbourhood \cite{burridge,tedrake}. A funnel is an ``Umgebung'' that one can steer into, and it makes the timing free: hold there as long as needed, then continue the old path.
+
+\subsection{Only the critical chain matters}
+Let the events of a strategy (a platform starts, a character reaches a door, \dots) be the points of a graph running from \emph{start} to \emph{finish}, without cycles. An arrow $i\to j$ with number $w_{ij}$ states that $t_j\ge t_i+w_{ij}$ in \emph{every} run of the strategy.
+
+\begin{theorem}[Certificate]\label{thm:cert}
+Let $LB$ be the length of the longest path. \textup{(a)} Every run of the strategy takes at least $LB$ ticks. \textup{(b)} For a given run of length $T$ with slacks $s_{ij}=t_j-t_i-w_{ij}\ge0$, and any path $P$ from start to finish, $T-LB\le\sum_P s_{ij}$. If some path has no slack, the run is optimal for its strategy.
+\end{theorem}
+\begin{proof}
+(a) Add the inequalities along the longest path. (b) $T=\sum_P(t_j-t_i)=\sum_P(w_{ij}+s_{ij})$, and $\sum_P w_{ij}\le LB$.
+\end{proof}
+
+\begin{corollary}[One tick for one tick]\label{cor:one}
+If all durations on the longest path after an event are fixed, moving that event $\Delta$ ticks earlier finishes the run $\Delta$ ticks earlier, as long as that path stays the longest.
+\end{corollary}
+
+\begin{plain}
+To prove a run optimal one does not need to know the best way to do \emph{everything}. One needs sharp limits for the links of one chain, for each strategy. To make a run faster, shorten a link of the longest chain; everything else can be ignored or used to help.
+\end{plain}
+
+\section{Level 1: what the theory found}
+The critical chain of the recorded run is: a fairy holds the lift button, flies to the red button (Fireboy's platform), leaves it at tick $R$, flies to the blue button (Watergirl's platform, which starts at tick $B$), Watergirl boards, reaches her door, and the door opens. In the new runs Fireboy's door is fully open at tick 732, long before hers: his side is not critical.
+
+\begin{table}[h]\centering
+\caption{All four runs were made or replayed in the real game. Watergirl reaches her door $127$ ticks after $B$ in every one.}\label{tab:runs}
+\small
+\begin{tabular}{llcccc}
+\toprule
+Run & Change & $R$ & $B$ & Door reached & Finished\\
+\midrule
+previous best & -- & 618 & 686 & 813 (slid past) & 886 (14.77 s)\\
+step 1 & release all keys at the door & 618 & 686 & 813 & 864 (14.40 s)\\
+step 2 & red released 18 ticks earlier & 600 & 671 & 798 & 849 (14.15 s)\\
+step 3 & faster fairy to blue & 600 & 664 & 791 & \textbf{842 (14.03 s)}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Step 1: holding still (22 ticks).} With no key pressed the game pushes against the motion with a force $-7v_x$ (engine units, mass 0.955 kg), so the speed shrinks by a factor of about $0.878$ per tick and a character at no more than 300 px/s moves at most about 36 px further. The old run slid past its door and had to come back. Releasing all keys as soon as the door registers her removes this; nothing else changes.
+
+\paragraph{Step 2: an earlier release, and a funnel (15 ticks).} Fireboy was given a new route that needs the red platform 18 ticks less (this part had been found by search). The blue platform then starts 15 ticks earlier, and by Corollary~\ref{cor:one} Watergirl's end should move with it. Replaying her old inputs earlier does not work, because she spends the waiting time jumping and is never at rest. The cure is a funnel: from tick 646 she holds a point on the small ramp (press right while $x+0.08\,v_x<435$, else release). Whether it starts at tick 640 or 650, this leads to the same state; in a copy of the physics that state differs from her old take-off state by under half a pixel and about $2$ px/s. From there her old inputs are replayed. The catch on the platform edge is a matter of a few pixels, so about twenty variants of target and take-off tick were tried in the real game; the successful one takes off 16 ticks earlier than before.
+
+\paragraph{Step 3: the fairy (7 ticks).} Between $R$ and $B$ lies only the fairy's flight. Letting the steering of the mouse pull harder (its two gains raised from 10 and 0.25 to 20 and 0.6) makes the blue platform start 7 ticks earlier. Because her wait is a funnel, Watergirl's take-off simply moves earlier too.
+
+\paragraph{How little search this took.} The funnel was found with 252 short simulations of about one second of game time each. Earlier the same day, direct searches over Watergirl's inputs had examined more than a million states for this part without finding a route that was in time. About 150 full replays in the real game, each about a second of computer time, did the rest. The final run was replayed twice with identical positions at every tick.
+
+\section{What to try next (not verified)}
+\begin{itemize}
+\item \textbf{Cross-jump: checked, not worth it.} Watergirl could ride Fireboy's red platform and jump across to the sinking blue one instead of waiting to board blue. A first estimate suggested a finish near tick 815--835. That estimate was wrong: the game limits the \emph{combined} take-off speed to 528 px/s, so a running jump is lower than a standing one. With the correct rule (it reproduces the first airborne tick in the copy of the physics exactly), the jump is long enough only from about tick 675 on, which puts the finish at roughly 840 to 850: at best a tie. In the copy of the physics the jump does work, but the versions found so far take off at tick 689 or later.
+\item \textbf{An earlier release.} With Fireboy's present route, releasing red at tick 598 or earlier made him miss his diamond (598, 596, 594, 592 and 590 were tried). He has more than 100 ticks of slack afterwards, so a different route for him may allow it.
+\item \textbf{The fairy's flight} was tuned with only a handful of settings.
+\item \textbf{Helpers.} The character that is not on the critical chain should do the chores, if that shortens a link of the other one's chain.
+\end{itemize}
+
+\section{Where optimality stands}\label{sec:opt}
+The best time $T^\ast$ lies between 7.07~s and 14.03~s. The upper end is the run above. The lower end is the grid computation of the earlier note \cite{paper}, valid under its assumptions (among them a horizontal speed of at most 420 px/s); it lets every device switch at the most helpful moment.
+
+Theorem~\ref{thm:cert} says what a proof needs: for every possible strategy, a proven lower limit for each link of one chain. Today only some links have one: platforms move at 64 px/s and a door takes 51 ticks. The fairy flight times and release delays are measurements, not limits. That Watergirl needs 127 ticks from the start of the blue platform to her door is only an observation. And nobody has shown that the list of strategies is complete. So the run is not proven optimal, and it is likely that it can be improved.
+
+A way to use the theory for a proof is to refine only where it matters \cite{clarke}: start with coarse limits, find the longest chain, and prove a sharp limit (by exhaustive search of a small region) only for the links on it.
+
+\section*{The procedure in five lines}
+\begin{enumerate}
+\item Take any completing run and write down its events and what each one waits for.
+\item Find the longest chain.
+\item Shorten a link of it: hold still, release or start a device earlier, speed up a fairy, or let the other character help.
+\item Re-use the old paths at the new times (Theorem~\ref{thm:transport}), through a funnel where the states do not match.
+\item Verify with one replay in the game; repeat.
+\end{enumerate}
+
+\begin{thebibliography}{9}\small
+\bibitem{baccelli} F. Baccelli, G. Cohen, G. J. Olsder, J.-P. Quadrat. \emph{Synchronization and Linearity}. Wiley, 1992.
+\bibitem{burridge} R. R. Burridge, A. A. Rizzi, D. E. Koditschek. Sequential composition of dynamically dexterous robot behaviors. \emph{International Journal of Robotics Research} 18(6):534--555, 1999.
+\bibitem{clarke} E. Clarke, O. Grumberg, S. Jha, Y. Lu, H. Veith. Counterexample-guided abstraction refinement. \emph{CAV 2000}, LNCS 1855:154--169.
+\bibitem{kaufman} D. E. Kaufman, R. L. Smith. Fastest paths in time-dependent networks for intelligent vehicle-highway systems application. \emph{IVHS Journal} 1(1):1--11, 1993.
+\bibitem{orda} A. Orda, R. Rom. Shortest-path and minimum-delay algorithms in networks with time-dependent edge-length. \emph{Journal of the ACM} 37(3):607--625, 1990.
+\bibitem{paper} Vejas04. \emph{How fast can Fireboy and Watergirl finish Level~1? Reachability lower bounds and a tool-assisted upper bound.} 2026.
+\bibitem{savelsbergh} M. W. P. Savelsbergh. The vehicle routing problem with time windows: minimizing route duration. \emph{ORSA Journal on Computing} 4(2):146--154, 1992.
+\bibitem{tedrake} R. Tedrake, I. R. Manchester, M. Tobenkin, J. W. Roberts. LQR-trees: feedback motion planning via sums-of-squares verification. \emph{International Journal of Robotics Research} 29(8):1038--1052, 2010.
+\bibitem{vidal} T. Vidal, T. G. Crainic, M. Gendreau, C. Prins. A hybrid genetic algorithm with adaptive diversity management for a large class of vehicle routing problems with time-windows. \emph{Computers \& Operations Research} 40(1):475--489, 2013.
+\end{thebibliography}
+
+\bigskip
+\noindent\small All runs are tool-assisted: inputs are timed to the frame, and one fairy is dragged while the game still marks it as locked. They are not human records.
+\end{document}

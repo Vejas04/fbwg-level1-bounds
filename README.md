@@ -1,82 +1,107 @@
 # How fast can Fireboy and Watergirl finish Level 1?
 
-Reachability lower bounds and a tool-assisted upper bound for Level 1 of
-*Fireboy & Watergirl: Fairy Tales* (all diamonds, both exits, two players).
+Lower bounds and tool-assisted runs for Level 1 of *Fireboy & Watergirl: Fairy Tales*
+(all diamonds, both exits, two players).
 
-**[Read the paper (PDF)](paper/fbwg_level1.pdf)** ·
-**[Watch the run (MP4)](media/fbwg_level1_tool_assisted.mp4)**
+**[Watch the best run (MP4, 12.85 s)](media/fbwg_level1_771_tool_assisted.mp4)** ·
+**[Read the newest paper: Certificates and critical chains](paper/certificates.pdf)**
 
 ## Result
 
 | Bound on the best possible time | Value | What backs it |
 |---|---|---|
-| Lower | **7.07 s** | grid reachability computation, under stated assumptions (mainly: horizontal speed at most 420 px/s) |
-| Upper | **15.68 s** (game timer 17) | a scripted, frame-by-frame run in the real game |
+| Upper | **12.85 s** (771 ticks) | a scripted, frame-by-frame run in the real game |
+| Lower | **9.08 s** (545 ticks) | grid reachability computation, horizontal speed at most 300 px/s |
+| Lower | **7.08 s** (425 ticks) | the same, horizontal speed at most 420 px/s |
+| Lower, conditional | 10.72 s (643 ticks) | speed at most 300 px/s, and gate and platforms move no earlier than in the best run |
 
-**The optimum is not determined and the run is not proven optimal.** The two bounds are 8.6 s apart.
+**The optimum is not determined and the run is not proven optimal.** The lower bounds also rest on
+assumptions about the game engine that were tested on recorded runs, not proven.
 
 This is a **tool-assisted** run. It also drags a fairy that the game marks as locked, which may count
 as exploiting a bug. It is not a human record. Please do not submit it, or runs made with this code,
 to any leaderboard as human play.
 
-![Paths of both characters](media/route.png)
+![Paths of both characters in the best run](media/route_771.png)
 
-## The idea in three lines
+## How the run got shorter
 
-1. Make the motion *more* generous than the game: any slower speed is allowed, devices switch whenever it helps.
-2. Then only the **largest upward speed** at each position matters, so one number per grid cell is enough.
-3. Propagate that number tick by tick. The first tick at which the door is reached cannot be beaten.
+The first scripted run took 15.68 s. Treating a run as a chain of time windows brought it to 14.03 s.
+The last large step, from 13.82 s to 12.85 s, was predicted from the critical chain before it was
+built: if the purple fairy, unused until then, runs the lift, the white fairy can release the right
+top platform 60 ticks sooner.
 
-## Reproduce the lower bound
+## The maths in five lines
 
-Needs a C++17 compiler and about 1 GB of memory.
+1. **Lower bound.** Make the motion *more* generous than the game. Then only the **largest upward speed**
+   at each position matters, so one number per grid cell can be propagated tick by tick.
+2. **A proof** is a function that never drops by more than one per tick and is zero at the finish.
+3. **Timetables.** For each *order* of fairy jobs, only the earliest possible platform timetable has to be checked.
+4. **Critical chain.** Only the longest chain of events decides the finishing time. At a platform that
+   has to be charged in advance, a tick saved can be worth only half a tick.
+5. **Timetable theorem.** In general the chain is a walk back from the finish that tosses a coin at a
+   charged platform (the value of a Markov decision process).
+
+## Reproduce the lower bounds
+
+Needs a C++17 compiler, about 1.1 GB of memory and a few minutes per run.
 
 ```sh
-g++ -O3 -march=native -std=c++17 src/lower_bound.cpp -o lower_bound
+g++ -O3 -march=native -std=c++17 src/lower_bound_v2.cpp -o lower_bound_v2
 cd data
-../lower_bound who=fb v=420 k=5 ero=1.0      # Fireboy:   door 5.30 s
-../lower_bound who=wg v=420 k=5 ero=1.0      # Watergirl: door 6.23 s
+../lower_bound_v2 who=fb v=300 k=5 ero=1.0     # Fireboy:    door at tick 407
+../lower_bound_v2 who=wg v=300 k=5 ero=1.0     # Watergirl:  door at tick 495
 ```
 
-The bound for the level is the later door time plus 50 ticks of door rise: **7.07 s**.
+The bound for the level is the later door tick plus 50 ticks of door rise: **545 ticks = 9.08 s**.
 
-Check that the paths recorded in the real game lie inside the computed sets (several minutes each):
+* `v=420` gives doors at ticks 320 and 375, so 425 ticks = 7.08 s.
+* Adding `gate.act=39 teal.act=178 lift.act=354 red.act=386 blue.act=596` (devices no earlier than in
+  the best run) gives doors at ticks 506 and 593, so 643 ticks = 10.72 s.
+* Adding `profile=trace_fb_771.txt` (or `trace_wg_771.txt`) prints, for every tick `j` of the recorded
+  run, the first tick `e` at which the model covers its state. `e <= j` everywhere (except the final
+  tick) is the soundness test. The outputs are in [`results/profile/`](results/profile/), and
+  `python3 tools/plot_lead.py results/profile paper/lead.pdf` draws them.
 
-```sh
-../lower_bound who=fb v=420 k=5 ero=1.0 check=trace_fireboy.txt
-../lower_bound who=wg v=420 k=5 ero=1.0 check=trace_watergirl.txt
-```
+The first paper's bound of 7.07 s came from `src/lower_bound.cpp`. One of its assumptions turned out to be
+false (a corner of a sinking platform can give free lift). The corrected solver gives 7.08 s for the same
+speed limit; see "Two corrections" in the new paper.
 
-Each run prints two tests. The last one, `exact test: 0 ticks not covered`, checks the covering lemma
-of the paper at every recorded tick. The outputs are in [`results/`](results/).
+## Replay the best run
+
+[`tools/replay.js`](tools/replay.js) replays [`results/run_771.json`](results/run_771.json) tick by tick inside
+the web build of the game. The instructions are at the top of the file. The game itself is not included.
 
 ## Contents
 
 | Path | What it is |
 |---|---|
-| `paper/` | the paper, LaTeX source and figure |
-| `src/lower_bound.cpp` | the lower-bound solver and path test |
+| `paper/certificates.pdf` | newest paper: what a proof needs, lower bounds, critical chain, the 771-tick run |
+| `paper/neighbourhood_theory.pdf` | time windows and critical chains, runs from 886 down to 842 ticks |
+| `paper/fbwg_level1.pdf` | first paper: the reachability bound and the first run (15.68 s) |
+| `src/lower_bound_v2.cpp` | current lower-bound solver (`lower_bound.cpp` is the first version) |
+| `results/run_771.json` | best run: key inputs per tick and mouse events for the fairies (`run_829.json`: previous best) |
+| `results/profile/` | when the relaxed game covers each state of the best run |
 | `data/geom.txt` | fixed collision polygons of the level (one per line: n, then x y pairs) |
-| `data/trace_*.txt` | recorded run, one line per tick: x, y, vertical speed, diamond collected |
-| `data/run_inputs.json` | key inputs per tick, fairy controller settings, random seed |
-| `tools/harness.js` | the in-page functions that drove the game (**reference only**, they do not run on their own) |
-| `tools/plot_route.py` | draws the route figure |
-| `media/` | video of the run and route picture |
+| `data/trace_*.txt` | recorded runs, one line per tick: x, y, vertical speed, diamond collected (`fireboy`, `watergirl`: first run) |
+| `tools/` | replay script, figure scripts, and the in-page functions of the first run (`harness.js`, reference only) |
+| `media/` | videos of the best run and of the first run, route pictures |
 
-The search that first found the route is not included.
+The searches that found the runs are not included.
 
 ## Who did what
 
-The author set the question and objective, chose the control model, directed the work and published it.
-**Claude**, an AI model made by Anthropic, wrote the solver and scripts, ran the experiments, derived the
-bounds and drafted the paper. Neither the argument nor the code has been independently peer reviewed.
-Corrections are welcome: please open an issue.
+The author set the question and objective, chose the control model, suggested treating a run as
+overlapping states, directed the work and published it. **Claude**, an AI model made by Anthropic,
+developed the arguments, wrote the solvers and scripts, ran the experiments and drafted the papers.
+Neither the arguments nor the code have been independently peer reviewed. Corrections are welcome:
+please open an issue.
 
 ## Disclaimer and licence
 
 An unofficial, non-commercial study, not affiliated with or endorsed by the developer or publisher of
-*Fireboy & Watergirl*. No game code or art assets are distributed. The video and picture of the game show
+*Fireboy & Watergirl*. No game code or art assets are distributed. The videos and pictures of the game show
 artwork and level design that belong to their owners and are not covered by the licences below.
 
 - Code (`src/`, `tools/`): [MIT](LICENSE)
-- Text and figures of the paper: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Text and figures of the papers: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

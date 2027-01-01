@@ -4,3 +4,7 @@ lower_bound.exe
 paper/*.aux
 paper/*.log
 paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+lower_bound_v2
+lower_bound_v2.exe

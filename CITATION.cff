@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-title: "How fast can Fireboy and Watergirl finish Level 1? Reachability lower bounds and a tool-assisted upper bound"
+title: "How fast can Fireboy and Watergirl finish Level 1? Lower bounds, certificates and tool-assisted runs"
 message: "If you use this work, please cite it."
 type: software
 repository-code: "https://github.com/Vejas04/fbwg-level1-bounds"
 license: MIT
 authors:
   - name: "Vejas04"
-date-released: "2026-12-31"
+date-released: "2027-01-01"
 keywords:
   - reachability analysis
   - tool-assisted speedrun

@@ -1,0 +1,269 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=23mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,enumitem,array,float}
+\usepackage[font=small,skip=6pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=4pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem*{plain}{In plain words}
+\newcommand{\Tstar}{T^{\ast}}
+
+\title{Certificates and critical chains\\[4pt]
+\large What it takes to prove a level time optimal: Fireboy \& Watergirl: Fairy Tales, Level~1}
+\author{Vejas04\thanks{This work was carried out together with Claude, an AI model made by Anthropic. See the statement at the end.}}
+\date{1 January 2027}
+
+\begin{document}
+\maketitle
+
+\section*{Summary}
+\textbf{The optimal time is still not known.} The best run takes 771 ticks (12.85~s). No run can finish before 545 ticks (9.08~s) if horizontal speed never exceeds 300~px/s, or before 425 ticks (7.08~s) if it never exceeds 420~px/s. If the gate and the platforms move no earlier than in the best run, no run can finish before 643 ticks (10.72~s). All three bounds rest on assumptions about the game engine that were tested but not proven.
+
+The first note~\cite{first} bounded the time by computing everything a simplified character can reach. This note asks what a \emph{proof} of optimality has to look like and how to get there without searching through runs. It gives rules for assembling proofs from small lemmas; a \emph{gap profile} that shows where a run and its bound drift apart; a way to handle the timing of platforms without searching over timings; and a \emph{critical chain} that accounts for a run's length and says what a tick saved in each of its links is worth. The chain of an earlier run of 829 ticks pointed to a change of strategy, and the run built on it takes 771. The work also led to two corrections of the first note: one needless looseness in the solver, and one assumption that a recorded run breaks.
+
+\section{Setting}
+Time runs in ticks of $\frac1{60}$~s. The state $x$ holds everything: both characters, platforms, fairies, the engine's memory and the clock. With the random seed fixed, $x_{t+1}=\Phi(x_t,u_t)$, where $u_t$ is the keys and the mouse during tick $t$. $G$ is the set of finished states, and $\Tstar$ the least number of ticks from the start $x_0$ into $G$. In the game the two characters do not collide with each other or with the fairies: they meet only through the gate and the platforms.
+
+\section{A proof is a certificate}
+A function $V\ge0$ on states is a \emph{certificate} if $V=0$ on $G$ and
+\begin{equation}\label{eq:bellman}
+V(x)\le 1+V(\Phi(x,u))\qquad\text{for all }x\notin G\text{ and all }u .
+\end{equation}
+In words: one tick can lower $V$ by at most one.
+
+\begin{theorem}[Certificates]\label{thm:cert}
+If $V$ is a certificate then $V(x_0)\le\Tstar$. The least number of ticks $V^\ast(x)$ from $x$ into $G$ is itself a certificate. Hence $\Tstar$ is the largest $V(x_0)$ over all certificates, and a run of $n$ ticks is optimal exactly if some certificate has $V(x_0)=n$.
+\end{theorem}
+\begin{proof}
+For a run $x_0,\dots,x_n\in G$, \eqref{eq:bellman} gives $V(x_0)\le1+V(x_1)\le\dots\le n+V(x_n)=n$. And $V^\ast(x)\le1+V^\ast(\Phi(x,u))$, because from $x$ one may first apply $u$ and then go on optimally.
+\end{proof}
+
+This is the dual side of a shortest path problem; in the language of search, $V$ is a consistent heuristic~\cite{astar}. So every proof of optimality is, in the end, a certificate. The useful point is that certificates can be assembled from parts.
+
+\begin{theorem}[Calculus]\label{thm:calc}
+\textup{(a)} If $V_1,V_2$ are certificates, so are $\max(V_1,V_2)$ and $\min(V_1,V_2)$.
+\textup{(b)} If every run from $x_0$ into $G$ passes through a set $W$, $V_1$ is a certificate for reaching $W$ and $V_2$ one for reaching $G$, then $\Tstar\ge V_1(x_0)+\min_{w\in W}V_2(w)$.
+\end{theorem}
+\begin{proof}
+(a) Each $V_i(x)\le1+V_i(\Phi(x,u))\le1+\max_jV_j(\Phi(x,u))$, which gives the maximum. For the minimum let $V_j$ be the smaller one at $\Phi(x,u)$; then $\min_iV_i(x)\le V_j(x)\le1+V_j(\Phi(x,u))$. (b) Cut a run at its first visit to $W$: the first piece has at least $V_1(x_0)$ ticks, the second at least $\min_WV_2$.
+\end{proof}
+
+\begin{plain}
+Prove small facts one at a time. ``Both are needed'' is a maximum, ``one of two strategies'' is a minimum, ``first this, then that'' is a sum. Nothing has to be searched twice.
+\end{plain}
+
+\paragraph{Where certificates come from.} Make the game more generous, so that everything the real game can do is still possible, and solve the generous game exactly. Its time to the goal is a certificate. The grid computation of~\cite{first} is such a \emph{relaxation}: it keeps, for every position, only the largest upward speed a character can have there.
+
+\section{The gap profile}
+\begin{theorem}[Gap identity]\label{thm:gap}
+For a certificate $V$ and any run $x_0,\dots,x_n\in G$,
+\[
+n-V(x_0)=\sum_{t=0}^{n-1}\delta_t,\qquad \delta_t=1+V(x_{t+1})-V(x_t)\;\ge0 .
+\]
+\end{theorem}
+\begin{proof}
+The sum telescopes to $n+V(x_n)-V(x_0)$, and $V(x_n)=0$.
+\end{proof}
+
+So the gap between a run and a bound is a sum of non-negative local terms: every tick of it sits \emph{somewhere}. A run is optimal if some certificate has every $\delta_t=0$ along it. Where $\delta_t$ is large, either the run loses time or the certificate is weak, and only there is more work needed.
+
+Our solver computes times \emph{from the start} instead of times to the goal. The matching quantity is the \emph{lead} $g(t)=t-E(x_t)$, where $E(x)$ is the first tick at which the relaxed game holds a state that covers $x$. A negative lead means that an assumption is false; this is how the error in Section~\ref{sec:corr} was found. At the goal the lead is at most the gap. Figure~\ref{fig:lead} shows it for the 771-tick run.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{lead.pdf}
+\caption{Lead of the relaxed game over the 771-tick run (speed limit 300~px/s), up to each character's arrival at its door. A rising stretch is where the model gets ahead of the run. Grey lines: when the run first moves the gate or a platform.}\label{fig:lead}
+\end{figure}
+
+Four things can be read off. (1)~With the run's timetable the lead drops to one tick at tick 100: the run passes the gate almost as early as the model can. The other deep dips, around ticks 270 and 480 and for Watergirl at 650, also come where the run needs a platform that has only just got into place. (2)~Between the dips the curves are flat for long stretches: walking is not where time is lost or a proof is weak. (3)~The rises at ticks 270--300 and 490--520 follow places where the characters turn round (at the lever platform and above the lift); the relaxed game has no momentum and turns for free. (4)~The other is the end. Watergirl waits for the left top platform, but the model does not: with the run's timetable it reaches the left door at tick 593, before that platform has started to move. Section~\ref{sec:needs} says why.
+
+\section{The best run as a chain}\label{sec:chain}
+A platform sinks $s=\frac{16}{15}$~px per tick while a fairy holds its switch and rises at the same rate otherwise; its travel is $L=160$~px. So it can be ``charged'' early, but it discharges as fast as it charged.
+
+\begin{lemma}[Charging]\label{lem:charge}
+A platform whose switch is first held after tick $a$ is at least $h>0$ deep at tick $U$ only if the switch was last held at a tick $r\le U$ with
+\[
+r\ \ge\ \max\Bigl(\tfrac12\,(a+U+h/s),\ \ U-(L-h)/s\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+After $r$ the platform only rises, so $h\le d(U)\le d(r)-s\,(U-r)$. And $d(r)\le\min\bigl(L,\,s\,(r-a)\bigr)$. Insert either bound for $d(r)$.
+\end{proof}
+
+In the best run the critical chain is:
+
+\begin{center}\small
+\begin{tabular}{lrr}
+\toprule
+Link & ticks & done at\\
+\midrule
+Fireboy, who rides the lift, reaches the right top platform & & 618\\
+The platform may have been released this long before (second term of Lemma~\ref{lem:charge}) & $-72$ & 546\\
+The white fairy flies to the left switch & 50 & 596\\
+The left platform sinks until Watergirl can use it & 54 & 650\\
+Watergirl goes on to her door & 70 & 720\\
+The door rises & 51 & 771\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At tick 618 Fireboy needs the platform about 82~px down. These numbers are an account of one run, not a lower bound. Their value is that they name what a faster run has to shorten: a tick saved in Fireboy's approach, in the fairy's flight, in the sinking or in Watergirl's last stretch saves a whole tick, as long as no other chain takes over. Such chains are close. Watergirl reaches the spot from which she jumps for the left platform only about three ticks before she takes that jump, so savings on the platform side beyond that need her to arrive earlier too.
+
+\paragraph{A prediction that came true.} An earlier run of 829 ticks (13.82~s) had the white fairy serve the lift, the right top platform and the left one, in this order. It released the lift at tick 478, reached the right switch at 517, and had to hold it until $\tfrac12(517+617+79)\approx606$, where 617 was the tick at which Fireboy arrived and 79 the ticks of sinking to the depth he needed. Lemma~\ref{lem:charge} showed that if the unused purple fairy moved the lift, the white one could switch the right platform on early and release it about 60 ticks sooner. At first we rejected this, because freeing the purple fairy costs a detour of about 100 ticks. That was wrong: the detour is not on the chain, since nobody is waiting for the white fairy while it makes it. In the new run the white fairy dives onto the button that holds the purple one behind a gate, the purple fairy slips through and holds the lift, and the right platform is released at 546 instead of 606. The run finishes 58 ticks earlier.
+
+\paragraph{The general rule.} Give every event $v$ (a switch pressed or released, a character arriving somewhere) a tick $t_v$, with $t_0=0$ for the start. All the rules used above have the form
+\begin{equation}\label{eq:rule}
+t_v\;\ge\;c+\sum_u p_u\,t_u ,\qquad p_u\ge0,\quad\sum_u p_u=1 .
+\end{equation}
+A duration or a deadline has one predecessor, $t_v\ge t_u+c$, with $c<0$ for a deadline. The charging rule has two, $t_v\ge\frac12t_a+\frac12t_U+\frac{h}{2s}$. Every event also has the rule $t_v\ge t_0$. A \emph{policy} $\sigma$ picks one rule for every event. Reading the $p_u$ as probabilities, it defines a random walk that goes backwards from an event to a predecessor, and so on.
+
+\begin{theorem}[A timetable is a walk with coins]\label{thm:walk}
+Assume that under every policy the walk reaches the start with probability one. Then there is a least timetable $t^\ast$ obeying all rules, and $t^\ast_v$ is the largest expected sum, over all policies, of the constants $c$ met on the way from $v$ to the start. If all policies that are best for the finish $f$ agree on the events their walks visit, then $t^\ast_f$ grows with one of the constants used there at a rate equal to the expected number of times the walk uses it.
+\end{theorem}
+\begin{proof}
+For a policy let $P$ be the matrix of probabilities between the events other than the start, and $c$ its vector of constants. The walk is absorbed, so $(I-P)^{-1}=\sum_nP^n$ exists and has no negative entry. A timetable obeying all rules has $(I-P)\,t\ge c$, hence $t\ge w:=(I-P)^{-1}c$. Now start with any policy and, while its $w$ breaks some rule, switch that event to the broken rule. The new policy has $(I-P')(w'-w)\ge0$ and $\ne0$, so $w'\ge w$ and $w'\ne w$. There are finitely many policies, so this stops, at a $w$ that obeys all rules. Being below every such timetable it is $t^\ast$, and no policy gives more. Finally $t^\ast_f$ is the entry $f$ of $(I-P)^{-1}c$, in which the factor of $c_v$ is the expected number of visits to $v$.
+\end{proof}
+
+This is the critical path method of project planning~\cite{cpm} with one new feature: at a platform that charges, the path forks, and each branch counts one half. The visit counts are the dual solution of the linear program ``make the finish as early as the rules allow'': one unit of flow sent back from the finish, which is the certificate for the timetable. Mathematically it is the value of a Markov decision process~\cite{puterman}; only the fact that charging platforms lead there is special. In the run of 829 ticks the charging rule was the binding one, which is why a tick saved before it was worth half. In the run of 771 ticks the deadline binds and no coin is thrown. On this level the rules used here form no loops; with loops, deadlines need the usual conditions on stochastic shortest paths~\cite{bertsekas}.
+
+\section{Platform timing without searching over timings}
+Searching over \emph{when} each platform moves would be hopeless. It is not necessary. Let $a=(a_1,\dots,a_m)$ be the ticks from which the devices may move, and $F(a)$ the fewest ticks in which the relaxed game can then be finished.
+
+\begin{theorem}[One computation bounds all timetables]\label{thm:topical}
+Assume that a device which may move may also stay where it is, and that a character may wait at the start. Then $a\le b$ implies $F(a)\le F(b)$, and $F(a+\lambda\mathbf 1)\le F(a)+\lambda$ for $\lambda\ge0$. Hence for all $a,b$
+\[
+F(a)\;\ge\;F(b)-\max_i\,(b_i-a_i)^+ .
+\]
+\end{theorem}
+\begin{proof}
+Whatever is possible with later devices is possible with earlier ones. For the shift, wait $\lambda$ ticks and then play the best line for $a$: every device is in the state it had $\lambda$ ticks before. Finally take $\lambda=\max_i(b_i-a_i)^+$; then $b\le a+\lambda\mathbf 1$ and so $F(b)\le F(a)+\lambda$.
+\end{proof}
+
+Functions with these two properties are called sub-topical~\cite{rs} (the topical functions of discrete event theory~\cite{gunawardena} have equality in the second one). That they cannot rise faster than their argument is the classical argument for order preserving maps~\cite{ct}. (The solver has both properties up to its four-tick platform clock.)
+
+\begin{theorem}[Least timetable]\label{thm:least}
+Suppose that in every run which uses the fairies in the order $\pi$ the ticks of the events obey rules of the form~\eqref{eq:rule} with proven constants, and let $a^\ast(\pi)$ be the switching ticks of their least timetable (Theorem~\ref{thm:walk}). Then every such run takes at least $F(a^\ast(\pi))$ ticks. So $\Tstar\ge\min_\pi F(a^\ast(\pi))$.
+\end{theorem}
+\begin{proof}
+A run of order $\pi$ with switching ticks $a$ takes at least $F(a)$ ticks, and $a\ge a^\ast(\pi)$ because its timetable obeys the rules. Now use that $F$ grows with $a$.
+\end{proof}
+
+\begin{plain}
+There are endlessly many timetables but only a few orders. For each order only the earliest possible timetable has to be computed. No timing is ever searched.
+\end{plain}
+
+In scheduling theory this is the rule that only left-shifted schedules matter~\cite{conway}, here with a computation as the yardstick; run in a loop with a solver it is a form of logic-based Benders decomposition~\cite{hooker}. How much it gives depends on the constants $c^\pi_{ij}$. Flight times alone (Section~\ref{sec:fairy}) are short. The strong constraints are holding times like those of Lemma~\ref{lem:charge}, and they depend on how early the characters can arrive. What constraints on the devices could be worth is measured in Table~\ref{tab:sens}, by holding them back to their ticks in the best run one at a time: the lift alone gives the whole conditional bound, the gate and the lever platform give less, and the two top platforms add nothing. (Nothing in the game stops the lift from rising early; what would have to be proven is how early the characters can use it.) Since the characters do not touch each other, $F(a)$ splits into one computation per character.
+
+\section{One white fairy, two top platforms}
+Both top platforms can be operated only by the white fairy.
+
+\begin{theorem}[Shared fairy]\label{thm:shared}
+Let two platforms move within $[0,L]$ by $s$ per tick, towards the far end while their switch is held and back while it is not, both starting at $0$. Let one fairy be the only thing that can hold either switch, and let at least $\mu$ ticks without a held switch lie between holding one and then the other. Then the displacements satisfy $d_1+d_2\le L$ at all times, and $d_1+d_2\le L-\mu s$ whenever both are positive.
+\end{theorem}
+\begin{proof}
+First claim, by induction over the ticks. If a switch is held, its platform moves out by at most $s$ while the other one moves back by $s$ or ends at $0$. If the other one ends at $0$ the sum is at most $L$; otherwise the sum does not grow. If no switch is held the sum does not grow either. Second claim: let both be positive at tick $t$. Number them so that switch~1 was held for the last time (up to $t$) before switch~2 was, and let $p$ be that last tick. Let $q$ be the first tick after $p$ at which switch~2 is held, so $k=q-p-1\ge\mu$ ticks lie between. The sum at $p$ is at most $L$. During those $k$ ticks platform~1 moves back by $ks$ and platform~2 moves back by $ks$ or ends at $0$, so the sum is then at most $L-ks\le L-\mu s$. From $q$ to $t$ platform~1 moves back by $s$ per tick while platform~2 gains at most $s$.
+\end{proof}
+
+On Level~1 the switches are 730~px apart and the engine moves nothing by more than 64~px per tick, so $\mu\ge11$: the two platforms can never both be more than 74~px down. The relaxed game allows both to be fully down at once. The rule is not yet built into the solver, and by itself it would not help, since the model reaches the left door without the left platform moving. It describes the ideal motion; the game's motors overshoot for a few ticks.
+
+\section{How fast can a fairy be?}\label{sec:fairy}
+\begin{lemma}[Fairy travel]\label{lem:fairy}
+A fairy of mass $m$ is pulled towards its anchor with $\kappa$ newtons per pixel of distance and disturbed by at most $W$ newtons; damping and walls only slow it; the anchor moves at most $v_a$ px/s. Starting at rest on the anchor, after $n$ ticks of length $h$ it has travelled at most $D_n$ pixels, where $D_0=U_0=0$,
+\[
+U_{n+1}=\min\Bigl(U_{\max},\;U_n+\frac{32h}{m}\bigl(\kappa\,(v_a(n+1)h+D_n)+W\bigr)\Bigr),\qquad D_{n+1}=D_n+h\,U_{n+1},
+\]
+$U_{\max}$ is the engine's speed limit and $32$~px make a metre.
+\end{lemma}
+\begin{proof}
+By induction, with $U_n$ a bound on the speed. The fairy is at most the anchor's own travel plus $D_n$ away from the anchor. The engine first updates the speed and then the position.
+\end{proof}
+
+With the game's constants ($\kappa=1/32$, $m=0.0283$~kg, $W=0.99$~N, $v_a=1875$~px/s including the drag joint's impulse, $U_{\max}=3840$~px/s) the yellow fairy needs at least 17 ticks to the gate switch, and a fairy resting on its anchor at least 23 ticks from one top switch to the other. In the best run the first flight takes 39 ticks (a search over other mouse paths found 38) and the one between the top switches 50. The bound is weak because it lets the pull grow freely. It also needs the anchor to start on the fairy, so for a fairy whose anchor has been moved ahead only the engine limit is proven.
+
+\section{Two corrections}\label{sec:corr}
+\paragraph{A needless looseness.} The solver stores the level of the platform a character rides. Where the ranges of the lift and the top platforms meet, the levels were merged and could later be read as a depth that the other platform had not reached. This only weakens bounds, and did not matter while all platforms could move from the start. It matters for timetables: for the timetable of the 829-tick run, removing it raised Watergirl's door from 547 to 682 ticks, before the next correction.
+
+\paragraph{A broken assumption.} The first note assumed that only a support, or a solid the character rests on, can give free lift. The lead of the 829-tick run turned negative at one place: at tick 706 of that run Watergirl meets a corner of the sinking left platform and her upward speed jumps from 97 to 174~px/s.
+
+\begin{lemma}[Corners]\label{lem:corner}
+If a contact removes the part of the velocity $v$ that points into a surface, $v'=v-(v\cdot n)\,n$, then $v'\cdot e\le\frac12\,(v\cdot e+|v|)$ for every unit vector $e$.
+\end{lemma}
+\begin{proof}
+With the unit tangent $\tau$, $v'=(v\cdot\tau)\,\tau$. Writing $\alpha,\beta,\varepsilon$ for the angles of $v,\tau,e$: $v'\cdot e=|v|\cos(\alpha-\beta)\cos(\beta-\varepsilon)=\frac{|v|}2\bigl(\cos(\alpha-\varepsilon)+\cos(\alpha+\varepsilon-2\beta)\bigr)$.
+\end{proof}
+
+With $e$ pointing up, a contact can turn sideways or falling speed into at most $\frac12(v_{\rm up}+\sqrt{v_{\rm up}^2+V^2})$ upwards, $V$ being the horizontal speed limit. The solver now grants this wherever the body can touch an exposed top face or its corners. With it, all recorded states before the final tick, 828 of the old run and 770 of the new one, are reached in time by every version of the model. It costs: for the old run's timetable Watergirl's door moves back from 682 to 644 ticks.
+
+The same lemma with $e$ pointing sideways explains the speed limit. Walking alone never exceeds 300~px/s (the force stops at 272, and one tick adds less than 28). Only a slope or a corner can turn falling speed into more. The recorded runs reach 300 and no more, but that no run can is not proven; hence bounds for both 300 and 420~px/s.
+
+\section{Results}
+\begin{table}[H]\centering
+\caption{Lower bounds in ticks. ``Door'' is the first tick at which the character can be at its door; the level ends at least 50 ticks after both.}\label{tab:res}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & Fireboy's door & Watergirl's door & $\Tstar\ge$ & seconds\\
+\midrule
+Speed $\le300$, devices free & 407 & 495 & 545 & 9.08\\
+Speed $\le420$, devices free & 320 & 375 & 425 & 7.08\\
+Speed $\le300$, devices as in the best run or later & 506 & 593 & 643 & 10.72\\
+\midrule
+Best run (upper bound) & 698 & 720 & 771 & 12.85\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Devices held back to their ticks in the best run (speed $\le300$), the others free.}\label{tab:sens}
+\small
+\begin{tabular}{lccc}
+\toprule
+Held back & Fireboy's door & Watergirl's door & $\Tstar\ge$\\
+\midrule
+nothing & 407 & 495 & 545\\
+left top platform (tick 596) & 407$^{*}$ & 495 & 545\\
+gate and lever platform (ticks 39, 178) & 442 & 530 & 580\\
+right top platform (tick 386) & 462 & 495 & 545\\
+lift (tick 354) & 506 & 593 & 643\\
+all of these & 506 & 593 & 643\\
+\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize $^{*}$Not recomputed: the value with all devices free, which is still a lower bound.}
+\end{table}
+
+\section{What a proof still needs}\label{sec:needs}
+\begin{enumerate}
+\item \textbf{Holding times.} For each order in which the fairies can serve the switches, prove how early each character can arrive, derive the holding times with Lemma~\ref{lem:charge}, and feed them into Theorem~\ref{thm:least}. The lift comes first: it alone decides the conditional bound.
+\item \textbf{Momentum and the jump rule.} The relaxed characters turn round instantly, and run at full speed while jumping at full height. The game limits the whole velocity to 528~px/s when a jump starts, so that the longest level jump is about 287~px; the two raised top platforms are 320~px apart. Keeping horizontal speed in the state, with this rule and a tighter reach at platform edges, is the most promising next step. It may take away the model's way across the top, and then Theorem~\ref{thm:shared} and the chain of Section~\ref{sec:chain} start to bite.
+\item \textbf{Speed limit.} A proof that no contact on this level pushes a character beyond 300~px/s, by applying Lemma~\ref{lem:corner} to each slope and corner.
+\item \textbf{A better run, or none.} For the best run's timetable 128 ticks remain between bound and run. Refining the model exactly where the dashed curves of Figure~\ref{fig:lead} rise is the natural next step~\cite{cegar}. On the side of the runs, the chain says where to try: the characters' ride on the lift and what follows it.
+\end{enumerate}
+
+\paragraph{Honest limits.} The bounds rest on assumptions about the engine (collision tolerance, contact reach, platform speed, what a corner can do on a platform that is rising) that were tested on recorded runs, not proven for all of them; Section~\ref{sec:corr} shows that such tests can fail. The solver is not formally verified. The bounds of the first note for other speed limits were not recomputed with the corner rule. Exact reachability methods for hybrid systems, such as hybrid zonotopes~\cite{bird} or graphs of convex sets~\cite{gcs}, are further possible routes that we have not tried on this game.
+
+\section*{Statement on AI assistance}
+Vejas04 set the question, directed the work, suggested treating a run as overlapping states and asked for a better method, and decided to publish it. Claude, an AI model made by Anthropic, developed the arguments, wrote the solver and the scripts, ran the experiments and drafted the text. Neither the arguments nor the code have been independently peer reviewed. Claude is not listed as an author, since an AI system cannot take responsibility for a publication.
+
+\begin{thebibliography}{99}\small
+\bibitem{bertsekas} D. P. Bertsekas, J. N. Tsitsiklis. An analysis of stochastic shortest path problems. \emph{Mathematics of Operations Research} 16(3):580--595, 1991.
+\bibitem{bird} T. J. Bird, H. C. Pangborn, N. Jain, J. P. Koeln. Hybrid zonotopes: a new set representation for reachability analysis of mixed logical dynamical systems. \emph{Automatica} 154:111107, 2023.
+\bibitem{cegar} E. Clarke, O. Grumberg, S. Jha, Y. Lu, H. Veith. Counterexample-guided abstraction refinement. \emph{Computer Aided Verification}, LNCS 1855, Springer, 2000. \url{https://doi.org/10.1007/10722167_15}
+\bibitem{conway} R. W. Conway, W. L. Maxwell, L. W. Miller. \emph{Theory of Scheduling}. Addison-Wesley, 1967.
+\bibitem{cpm} J. E. Kelley, M. R. Walker. Critical-path planning and scheduling. \emph{Proceedings of the Eastern Joint Computer Conference}, 160--173, 1959.
+\bibitem{puterman} M. L. Puterman. \emph{Markov Decision Processes: Discrete Stochastic Dynamic Programming}. Wiley, 1994.
+\bibitem{rs} A. M. Rubinov, I. Singer. Topical and sub-topical functions, downward sets and abstract convexity. \emph{Optimization} 50(5--6):307--351, 2001.
+\bibitem{ct} M. G. Crandall, L. Tartar. Some relations between nonexpansive and order preserving mappings. \emph{Proceedings of the AMS} 78(3):385--390, 1980.
+\bibitem{first} Vejas04. \emph{How fast can Fireboy and Watergirl finish Level~1? Reachability lower bounds and a tool-assisted upper bound for a two-player physics platformer.} 2026. (\texttt{paper/fbwg\_level1.pdf} in this repository.)
+\bibitem{gcs} T. Marcucci, J. Umenberger, P. A. Parrilo, R. Tedrake. Shortest paths in graphs of convex sets. \emph{SIAM Journal on Optimization}, 2024. \url{https://doi.org/10.1137/22M1523790}
+\bibitem{gunawardena} J. Gunawardena. From max-plus algebra to nonexpansive mappings: a nonlinear theory for discrete event systems. \emph{Theoretical Computer Science}, 2003. \url{https://doi.org/10.1016/S0304-3975(02)00235-9}
+\bibitem{astar} P. E. Hart, N. J. Nilsson, B. Raphael. A formal basis for the heuristic determination of minimum cost paths. \emph{IEEE Transactions on Systems Science and Cybernetics} 4(2):100--107, 1968.
+\bibitem{hooker} J. N. Hooker, G. Ottosson. Logic-based Benders decomposition. \emph{Mathematical Programming} 96:33--60, 2003.
+\end{thebibliography}
+
+\bigskip
+\noindent\small All runs are tool-assisted: inputs are timed to the frame, and one fairy is dragged while the game still marks it as locked. They are not human records. This work is unofficial and not connected to the makers of the game.
+\end{document}
