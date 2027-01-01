@@ -26,6 +26,22 @@ to any leaderboard as human play.
 
 ![Paths of both characters in the best run](media/route_767.png)
 
+## Videos
+
+Each clip shows the game's own timer at the top and ends on the game's end screen.
+
+| Run | Both doors open | Time on the game's clock |
+|---|---|---|
+| [767 ticks (best)](media/fbwg_level1_767_tool_assisted.mp4) | 12.78 s | 00:14 |
+| [771 ticks](media/fbwg_level1_771_tool_assisted.mp4) | 12.85 s | 00:14 |
+| [829 ticks](media/fbwg_level1_829_tool_assisted.mp4) | 13.82 s | 00:15 |
+| [842 ticks](media/fbwg_level1_842_tool_assisted.mp4) | 14.03 s | 00:16 |
+| [941 ticks (first run)](media/fbwg_level1_tool_assisted.mp4) | 15.68 s | 00:17 |
+
+All other times in this README are measured until both doors are open. The game's clock shows whole seconds
+(rounded) and runs on for about 1.6 s, until the exit animation ends, so it cannot tell the 767-tick and
+771-tick runs apart. All clips are tool-assisted replays made frame by frame, not human play.
+
 ## How the run got shorter
 
 The first scripted run took 15.68 s. Treating a run as a chain of time windows brought it to 14.03 s.
@@ -90,7 +106,7 @@ the web build of the game. The instructions are at the top of the file. The game
 | `data/geom.txt` | fixed collision polygons of the level (one per line: n, then x y pairs) |
 | `data/trace_*.txt` | recorded runs, one line per tick: x, y, vertical speed, diamond collected (`fireboy`, `watergirl`: first run) |
 | `tools/` | replay script, figure scripts, and the in-page functions of the first run (`harness.js`, reference only) |
-| `media/` | videos of the best run, the 771-tick, 829-tick and first runs, route pictures |
+| `media/` | videos of the runs (see [Videos](#videos)) and route pictures |
 
 The searches that found the runs are not included.
 
