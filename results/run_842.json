@@ -1,0 +1,123 @@
+{
+ "note": "Tool-assisted run, not a human record. 842 ticks (14.03 s at 60 Hz); both diamonds, level completed. Checked twice by replay from level load in the game with identical positions.",
+ "ticks": 842,
+ "key_encoding": "one char per tick: v = ord(c)-48, fireboy action = v//6, watergirl action = v%6",
+ "actions": [
+  [
+   -1,
+   0
+  ],
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   -1,
+   1
+  ],
+  [
+   0,
+   1
+  ],
+  [
+   1,
+   1
+  ]
+ ],
+ "keys": "00000000000000000200000000000000000000000000000000000000000000000000000000000000>>>>0000EEEE000000000000>>000000000000>00000000000000000000000000>00>000EEEE0000000000000000000000000000000000000000000000002<000000EEEE000000000000>>>>877777610>000002><>077771778>>>>>>>>SSSS>>>>>>>>>>>>>>>0SSEEAAAAAAAAAAAAAAAAAAAAAA33AA?339445AAAAA?35AAAA>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>08>>>>><017;SP>>>>>>>=78>>>>>>>>><0178>>>>>>>>>>>>><3EB00000000000001100668800220000220000000000000000000000000000000000000000000000000000000033000000000000<<<<HHHH<<<<<<<<<<<<<<<<0000<<<<<<<<<>><<<<>2222>>>>PPPP>>>>>>>>2222>>====>=>>=>1222=>>=>>=>=>=>=>=>=78787878787;;6666666666666666666666666666666666666666666669996666666666666666666666666666666666666666666666666777777777777777777777777777777777777777777777777777",
+ "director_params_until_tick_465": {
+  "levHover": [
+   240,
+   772
+  ],
+  "levDash": 163,
+  "levEnd": [
+   345,
+   776
+  ],
+  "liftPath": [
+   [
+    400,
+    720
+   ],
+   [
+    700,
+    650
+   ],
+   [
+    880,
+    570
+   ]
+  ],
+  "liftDash": 339,
+  "liftIn": [
+   [
+    784,
+    501
+   ]
+  ],
+  "liftLeave": 465,
+  "redHover": [
+   815,
+   300
+  ],
+  "redDash": 507,
+  "redIn": [
+   [
+    928,
+    213
+   ]
+  ],
+  "redLeave": 614,
+  "blueHover": [
+   300,
+   330
+  ],
+  "blueDash": 706,
+  "blueIn": [
+   [
+    96,
+    213
+   ]
+  ],
+  "blueLeave": 900,
+  "blueAway": [
+   330,
+   300
+  ]
+ },
+ "fairy_moves": {
+  "465": {
+   "fairy": 1,
+   "path": "current position, then [[905,498],[982,470],[982,330],[928,213]]",
+   "look": 300,
+   "K": 5,
+   "D": 0.15
+  },
+  "600": {
+   "fairy": 1,
+   "path": "current position, then [[860,236],[660,232],[200,240],[96,213]]",
+   "look": 600,
+   "K": 20,
+   "D": 0.6
+  }
+ },
+ "events_ticks": {
+  "fireboy_diamond": 642,
+  "blue_platform_starts": 664,
+  "fireboy_door_touch": 681,
+  "fireboy_door_open": 732,
+  "watergirl_diamond": 749,
+  "watergirl_door_touch": 791,
+  "watergirl_door_open": 842
+ },
+ "what_changed_vs_886": [
+  "fairy leaves the red cup at tick 600 instead of 618, flies to the blue cup with a stiffer pull (K 20, D 0.6 instead of 10, 0.25) and stays in it",
+  "Fireboy: new actions from tick 480 (ride the red platform earlier), then 5 ticks right at his door",
+  "Watergirl: original actions, except that she holds position on the ramp from tick 646 and takes her last take-off 22 ticks earlier (tick 692 instead of 714), then releases all keys once her door registers"
+ ]
+}

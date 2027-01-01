@@ -85,11 +85,12 @@ the web build of the game. The instructions are at the top of the file. The game
 | `paper/fbwg_level1.pdf` | first paper: the reachability bound and the first run (15.68 s) |
 | `src/lower_bound_v2.cpp` | current lower-bound solver (`lower_bound.cpp` is the first version) |
 | `results/run_767.json` | best run: key inputs per tick and mouse events for the fairies (`run_771.json`, `run_829.json`: earlier runs) |
+| `results/run_886.json`, `run_849.json`, `run_842.json` | records of older runs in a compact format that `tools/replay.js` does not read |
 | `results/profile/` | when the relaxed game covers each state of the best run |
 | `data/geom.txt` | fixed collision polygons of the level (one per line: n, then x y pairs) |
 | `data/trace_*.txt` | recorded runs, one line per tick: x, y, vertical speed, diamond collected (`fireboy`, `watergirl`: first run) |
 | `tools/` | replay script, figure scripts, and the in-page functions of the first run (`harness.js`, reference only) |
-| `media/` | videos of the best run and of the first run, route pictures |
+| `media/` | videos of the best run, the 771-tick, 829-tick and first runs, route pictures |
 
 The searches that found the runs are not included.
 
